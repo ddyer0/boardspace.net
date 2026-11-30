@@ -120,6 +120,7 @@ public abstract class exCanvas extends Canvas
 	    private boolean needLocalBounds = true;
 		private boolean mouseDownEvent = false;
 	    private Vector<String> events = new Vector<String>(); //events for observers and co-players
+	    private Vector<String> notices = new Vector<String>(); //notices for the server log
 	    private SimpleObservable observer = new SimpleObservable();
         private int lastActiveX=0;
         private int lastActiveY=0;
@@ -378,6 +379,25 @@ public abstract class exCanvas extends Canvas
     	l.events.addElement(str);
     	setChanged();
      }
+    /**
+     * this is called by the game framework to get the pending notices, which
+     * it sends to the server log.
+     * @return a vector of notices
+     */
+    public Vector<String> getNotices()
+    {
+    	return (l.notices);
+    }
+    /**
+     * queue a notice to be sent to the server log by the game framework.  This
+     * is separate from the events, which go to the other players.
+     * @param str
+     */
+    public void addNotice(String str)
+    {
+    	l.notices.addElement(str);
+    	setChanged();
+    }
     
 
     // some help mapping the java refresh actions into our canvas.  It's desirable 

@@ -2060,7 +2060,7 @@ public long positionDigest()
             	else
             		{
                 	ArimaaCell src = getSource();
-                	if(replay.animate)
+                	if(replay.animate && replay!=replayMode.Live)
                 	{
                 		animationStack.push(src);
                 		animationStack.push(dest);

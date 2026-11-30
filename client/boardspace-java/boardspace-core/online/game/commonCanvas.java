@@ -829,7 +829,15 @@ public abstract class commonCanvas extends exCanvas
         // note, capturing the value here is crucial.  If this is a game ending move
         // the the value of "mutable" will be changed by perform and transmit.
         // we depend on the caller seeing true here to correctly run the "finishUp" process.     
-        if(m!=null) { success = PerformAndTransmit(m, false,replayMode.Live); }
+        if(m!=null) 
+        	{ // trap for unexpected responses; see addEvent
+        	  RecordingStrategy before = gameRecordingMode();
+        	  remoteMove = true;
+        	  remoteMoveSpec = st;
+        	  remoteMoveSynchronous = (before==RecordingStrategy.All);
+        	  try { success = PerformAndTransmit(m, false,replayMode.Live); }
+        	  finally { remoteMove = false; }
+        	}
     	}
         postProcessMessage(m,success);
         // note that when gameover occurs, playing would now be false if we re evaluated it.
@@ -2999,8 +3007,35 @@ public abstract class commonCanvas extends exCanvas
       	}
     }
     
+    //
+    // trap for unexpected responses.  In synchronous play, only the player who made a move
+    // transmits anything; executing a move received from another player should never queue
+    // events to be sent.  If it does, the event and the stack that queued it become a notice,
+    // which the game controller sends to the server log.  Games or states with
+    // simultaneous moves (RecordingStrategy other than All) are exempt.
+    //
+    private boolean remoteMove = false;	// true while executing a move from another player, or replaying a game record
+    private String remoteMoveSpec = null;
+    private boolean remoteMoveSynchronous = false;
+    private int unexpectedEventCount = 0;
+    private static final int MaxUnexpectedEvents = 5;
+    private void trapUnexpectedEvent(String str)
+    {	if(remoteMove
+    		&& remoteMoveSynchronous
+    		&& (gameRecordingMode()==RecordingStrategy.All)
+    		&& !reviewOnly
+    		&& !mutable_game_record
+     		&& (unexpectedEventCount<MaxUnexpectedEvents))
+    	{	unexpectedEventCount++;
+    		addNotice("unexpected response: event \""+str+"\" queued while executing remote move \""+remoteMoveSpec+"\"\n"
+    				+ G.getStackTrace(new Throwable("unexpected response")));
+    	}
+    }
     public void addEvent(String str)
-    {
+    {    	addEvent(str,false);
+    }
+    public void addEvent(String str,boolean expected)
+    {	if(!expected) { trapUnexpectedEvent(str); }
     	if(isOfflineGame()) 
 		{
 			setChanged(str);
@@ -4311,7 +4346,10 @@ public abstract class commonCanvas extends exCanvas
 	   // in the game loop when no actively in review mode.  The boolean enable is a temporary 
 	   // hack so the feature can be turned on when I think enough of the clients are ready for it.
 	   //
-	   if(G.getBoolean("enablescroll",false)) 
+	   if(G.getBoolean("enablescroll",false) 
+			   			&& !remoteMove		// don't send position if we're just recording a move
+			   			&& (reviewOnly || !isSpectator())
+			   		) 
 	   	{ addEvent("+S "+History.viewStep);
 	   	
 	   	}
@@ -4870,6 +4908,16 @@ public abstract class commonCanvas extends exCanvas
     
     public void performAndTransmitAfter(commonMove m,boolean transmit,replayMode replay) {}
     
+    public boolean expectedAsyncEvent(commonMove m)
+    {
+    	switch(m.op)
+    	{
+    	default: break;
+    	case MOVE_DONTUNDO:
+    	case MOVE_ALLOWUNDO:	return true;
+    	}
+    	return false;
+    }
     /**
      * perform and optionally transmit a move, return true if ok.  Note, it's tempting
      * to do any "auto move" that is needed in the continuation of this method, but don't.
@@ -4937,7 +4985,7 @@ public abstract class commonCanvas extends exCanvas
             	m.setElapsedTime((int)p.elapsedTime);
             	}
             	str = "+T "+m.elapsedTime()+" "+str; 	// add the move time stamp
-                addEvent(str);
+                addEvent(str,expectedAsyncEvent(m));
             }}
 
         	{
@@ -8586,12 +8634,16 @@ integerized as 0-999.
 public Point encodeBoardPosition(int x,int y,Rectangle boardRect)
 	{	int rawX = (((x-G.Left(boardRect))*1000)/G.Width(boardRect));
 		int rawY = (((y-G.Top(boardRect))*1000)/G.Height(boardRect));
+		int rot0 = G.signum(contextRotation);
+		int rot = reverseView() ? 2-rot0 : rot0;
 		// contextRotation will be 0 -pi/2 pi or pi/2
-		switch(G.signum(contextRotation))
+		switch(rot)
 		{
+		default:
 		case 0:		return( new Point(rawX,rawY));
 		case 1:		return( new Point(rawY,1000-rawX));
-		default:		return( new Point(1000-rawX,1000-rawY));
+		case 2:		return new Point(1000-rawX,1000-rawY);
+		case 3:		return( new Point(1000-rawY,1000-rawX));
 		case -1:		return( new Point(1000-rawY,rawX));
 		}
 	}
@@ -8608,12 +8660,16 @@ public Point decodeBoardPosition(int x0,int y0,Rectangle boardRect)
 	{	
 		int x = x0;
 		int y = y0;
+		int rot0 = G.signum(contextRotation);
+		int rot = reverseView() ? 2-rot0 : rot0;
 		// contextRotation will be 0 -pi/2 pi or pi/2
-		switch(G.signum(contextRotation))
+		switch(rot)
 		{
+		default:
 		case 0:	break;
 		case 1: x = 1000-y0; y = x0; break;
-		default: x = 1000-y0; y = 1000-x0; break;
+		case 3: x = 1000-y0; y = x0; break;
+		case 2: x = 1000-x0; y = 1000-y0; break;
 		case -1: 
 			x = y0; y = 1000-x0; break;
 		}
@@ -8868,11 +8924,17 @@ public void useStoryBuffer(String tok,Tokenizer his)
 		// this makes damn sure the history is empty when we start replaying a game, where
 		// the first move ought to be a "start"
 	    //
+		remoteMove = true;
+		remoteMoveSpec = "game record replay";
+		remoteMoveSynchronous = false;		// not a live move, don't trap events
+		try {
 		resetHistory();
 
 		performHistoryTokens(his);
 		
 		doScrollTo(FORWARD_TO_END);
+		}
+		finally { remoteMove = false; }
 		
 		saveDisplayBoard();
  

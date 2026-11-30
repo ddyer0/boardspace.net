@@ -413,7 +413,7 @@ class StymieBoard extends rectBoard<StymieCell> implements BoardProtocol,StymieC
     		  	  if(ind>=0) { centerCount[ind]++; }
     		  	}
     		} 
-    		else 
+    		else
     		{ 	
     			c.removeTop(); 
     		}
@@ -712,7 +712,6 @@ class StymieBoard extends rectBoard<StymieCell> implements BoardProtocol,StymieC
     {	Stymiemovespec m = (Stymiemovespec)mm;
         if(replay.animate) { animationStack.clear(); }
 
-        //G.print("E "+m+" for "+whoseTurn+" "+board_state);
         switch (m.op)
         {
         case MOVE_DONE:
@@ -941,25 +940,9 @@ class StymieBoard extends rectBoard<StymieCell> implements BoardProtocol,StymieC
         	// come here only where there's something to pick, which must
  			{
  			StymieCell src = getCell(m.source,m.to_col,m.to_row);
- 			if(isDest(src) && (board_state==StymieState.Jump) && captureStack.size()>0)
+ 			if(isDest(src) && (board_state!=StymieState.Jump))
  			{
  				unDropObject();
- 				StymieCell mid = captureStack.pop();
- 				if(mid!=null)
- 				{
- 					G.Assert(mid.topChip()==null,"should be empty");
- 					// undo a capture
- 					SetBoard(mid, playerCaptives[whoseTurn].removeTop());
- 				}
- 				if(board_state==StymieState.Jump) 
- 				{
- 				jumpEnd=jumpStart;
- 				jumpStart = pickedSourceStack.elementAt(pickedSourceStack.size()-2);
- 				}else
- 				{
- 					jumpStart = jumpEnd = null;
- 					
- 				}
  			}
  			else
  			{

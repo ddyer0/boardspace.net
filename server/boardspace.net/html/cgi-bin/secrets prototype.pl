@@ -3,6 +3,20 @@
 # loaded by include.pl from www/../secrets/secrets.pl.  Keep it outside the apache
 # document root, readable only by the user the cgi scripts run as, and out of CVS/git.
 #
+
+#
+# secrets is a slight misnomer, this file also contain configuration variables
+# that need to be different for a different server implementation, such as a
+# development environment.
+#
+$ip_name = "local.boardspace.net";
+$game_server_port = 2255;
+$test_server_port = 2255;
+$cheerpj_game_server_port = 12346;
+$class_dir = "v102";
+$test_class_dir = "vtest";
+
+
 # paths
 $www_root = "g:\\share\\projects\\boardspace-html\\htdocs\\";
 $webroot = "g:/share/projects/boardspace-html/htdocs/";

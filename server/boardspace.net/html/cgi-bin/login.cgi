@@ -162,8 +162,9 @@ sub print_jws_applet()
   }
 	if($fav) { $fav = "favorites=$fav\n"; }
    my $actualPort = ($test ? $::test_server_port : $::game_server_port);
+   my $wssport = ($test ? $::cheerpj_test_server_port : $::cheerpj_game_server_port);
    my $port = $cheerpj
-		? ($test ? $::cheerpj_test_server_port : $::cheerpj_game_server_port)
+		? $wssport
 		: $actualPort;
    my $guestnameout = (($pname eq 'guest') && $guestname) ? "guestname=$guestname\n" : "";
    my $msg = utfEncode("$banner$fav$testserver$dd
@@ -176,6 +177,7 @@ serverKey=$::serverKey
 lobbyportnumber=$port
 usessl=$::usessl
 reallobbyportnumber=$actualPort
+websocketportnumber=$wssport
 robotlobby=solo
 username=$pname
 time-correction=$timec

@@ -13,9 +13,7 @@ use File::Spec ();
   die "can't load $secrets: ".($@ || $!) unless $ok;
 }
 $features="";
-$class_dir = "v9.71a";
-$test_class_dir = "vtest";
-#$test_class_dir = "v4.99a";
+
 #$applet_permissions='sandbox';
 $appjar_version="1";
 $applet_permissions='all-permissions';
@@ -26,15 +24,8 @@ $jws_guest_link='/java/boardspace7guest.jnlp';
 #$jws_message = "Java web start was broken by some recent java update.  Log in the regular way instead";
 $jws_message='';
 # caution, just "boardspace.net" seems to go to any of the ips available.
-$ip_name = "boardspace.net";
 #$ip_name = "50.31.1.13"; 
-$game_server_port = 2255;
-# developer server on 2256
-$test_server_port = 2255;
-#$test_server_port = 12257;
-# 12345 was configured to use the websockify proxy
-# 12346 uses direct access
-$cheerpj_game_server_port = 12346;
+
 # 12347 is the proxy port 12357 is the direct wss capable port
 $cheerpj_test_server_port = 12357;
 $database = "boardspace";
@@ -105,7 +96,7 @@ $mobile_version_info = "android_version 9.69 ios_version 9.68 igt_version 9.69 t
 # crypto bits
 #
 $checksum_version = 0;
-$includessl='true';
+$usessl='true';
 $claudemodel="claude-sonnet-4-6";
 
 

@@ -21,9 +21,10 @@ import java.util.*;
 
 import bridge.Utf8OutputStream;
 import bridge.WebSocket;
+import online.common.OnlineConstants;
 import bridge.Utf8Printer;
 
-public class ConnectionManager
+public class ConnectionManager implements OnlineConstants
 {	
 	class netPrintStream extends Utf8Printer implements ShellProtocol
 	{
@@ -403,13 +404,19 @@ public class ConnectionManager
 	public static final String LAUNCHUSERS = "launchusers";
 	public static final String LAUNCHUSER = "launchuser"; 
 	
-    public void Connect(String id, String server, int port,int websocketPort,boolean ssl)
+    public void Connect(String id,ExtendedHashtable sharedInfo)
     {  	clientId = id;
-    	serverName = server;
-    	serverPort = port;
-    	serverWebsocketPort = websocketPort;
-    	serverSsl = ssl;
+ 
+    	serverName = sharedInfo.getString(GAMESERVERNAME,sharedInfo.getString(SERVERNAME));
+		serverPort = sharedInfo.getInt(REALPORT,sharedInfo.getInt(LOBBYPORT,-1));
+				
+		// login gives the browser the websocket port as LOBBYPORT
+		serverWebsocketPort = sharedInfo.getInt(WEBSOCKETPORT,sharedInfo.getInt(LOBBYPORT,-1));
+		serverSsl = sharedInfo.getBoolean(USE_SSL,false);		
+
+    	G.print("Connect ",serverName," ",serverPort," ",serverWebsocketPort," ",serverSsl);
      }
+    
     public void closeConn() { myNetConn.closeConn(); }
     public void setInputSemaphore(Object o) { myNetConn.setInputSemaphore(o); }
     public boolean startServer()
@@ -429,14 +436,17 @@ public class ConnectionManager
             // platform has websockets (codename1 devices), otherwise TLS on a raw
             // socket (the desktop app, the simulator).  Without usessl, a plain socket.
             boolean browser = G.isCheerpj() || G.isJS();
-            if(browser || (serverSsl && WebSocket.isSupported()))
+            boolean usessl = G.getBoolean(USE_SSL,false);
+            boolean web = G.isCodename1() && WebSocket.isSupported();
+            G.print("browser=",browser," websocket=",web," wantssl=",serverSsl);
+            if(browser || (usessl && web))
             {
-            boolean secure = serverSsl || (browser && "https:".equalsIgnoreCase(Http.getDefaultProtocol()));
+            boolean secure = usessl || (browser && "https:".equalsIgnoreCase(Http.getDefaultProtocol()));
             myNetConn.setMachineTransport(secure ? CommonNetConn.Transport.Wss : CommonNetConn.Transport.Ws,serverWebsocketPort);
             }
             else
             {
-            myNetConn.setMachineTransport(serverSsl ? CommonNetConn.Transport.Tls : CommonNetConn.Transport.Plain,serverPort);
+            myNetConn.setMachineTransport(usessl ? CommonNetConn.Transport.Tls : CommonNetConn.Transport.Plain,serverPort);
             }
     		myNetConn.readSingle = false;
             myNetConn.setRequestConn();

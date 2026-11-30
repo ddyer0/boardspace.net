@@ -133,6 +133,10 @@ public interface ViewGameProtocol
         and executed. These "events" are normally moves or gestures, but not individual mouse
         positions (mouse tracking sprites are handled automatically) */
     public Vector<String> getEvents();
+    /** get a vector of strings, which are notices for the server log.  The game framework
+     * sends them as notes; they are not seen by the other players.
+     */
+    public Vector<String> getNotices();
     /** this is used to insert moves by robots into the game "as though" they resulted
      * from a user interface action
      */

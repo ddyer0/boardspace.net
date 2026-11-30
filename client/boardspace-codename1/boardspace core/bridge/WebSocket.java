@@ -5,7 +5,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.LinkedList;
 
-import lib.G;
 import lib.Plog;
 import lib.SocketProxy;
 /**
@@ -15,7 +14,7 @@ import lib.SocketProxy;
  * class instantly.  Only a few minor modifications were needed.
  *
  */
-public class WebSocket implements SocketProxy
+public class WebSocket implements SocketProxy,Config
 {
     private final Object lock = new Object();
     private final LinkedList<byte[]> queue = new LinkedList<byte[]>();

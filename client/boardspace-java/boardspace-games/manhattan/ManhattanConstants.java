@@ -16,6 +16,8 @@
  */
 package manhattan;
 
+import java.awt.Color;
+
 import lib.CellId;
 import lib.Digestable;
 import lib.G;
@@ -117,7 +119,18 @@ public enum Type { BuildingMarket, Building, Worker, WorkerPool, Marker, Fighter
 /**
  * color - for player boards, plus temporary workers and the board itself
  */
-public enum MColor { Red, Green ,Blue,  Yellow, Purple, Gray, Board};
+public enum MColor { 
+	Red(Color.red), 
+	Green(Color.green) ,
+	Blue(Color.blue),  
+	Yellow(Color.yellow), 
+	Purple(Color.cyan), 
+	Gray(Color.darkGray),
+	Board(Color.white);
+	Color color = Color.white;
+	MColor(Color c) { color=c; }
+	};
+
 
 public MColor PlayerColors[] = { MColor.Red, MColor.Green, MColor.Blue, MColor.Yellow, MColor.Purple};
 

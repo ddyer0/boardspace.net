@@ -976,6 +976,8 @@ public class StymieViewer extends CCanvas<StymieCell,StymieBoard> implements Sty
      * the elements that we generated in sgf_save
      * summary: 5/27/2023
      * 407 files visited 0 problems
+     * summary 11/28/2026
+     * 606 files visited 0 problems
      */
     public void ReplayMove(sgf_node no)
     {

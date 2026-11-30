@@ -3807,12 +3807,7 @@ public class Game extends commonPanel implements PlayConstants,OnlineConstants,D
 
         if(myNetConn!=null)
         {
-        myNetConn.Connect((my.isSpectator() ? "Spectator " : "Game ")+" "+gameInfo.gameName,
-        					sharedInfo.getString(GAMESERVERNAME,sharedInfo.getString(SERVERNAME)),
-        					sharedInfo.getInt(LOBBYPORT,-1),
-        					// login gives the browser the websocket port as LOBBYPORT
-        					sharedInfo.getInt(WEBSOCKETPORT,sharedInfo.getInt(LOBBYPORT,-1)),
-        					sharedInfo.getBoolean(USE_SSL,false));
+        myNetConn.Connect((my.isSpectator() ? "Spectator " : "Game "),sharedInfo);
         setGameState(ConnectionState.UNCONNECTED);
 
         if(theChat!=null)
@@ -4689,13 +4684,25 @@ public class Game extends commonPanel implements PlayConstants,OnlineConstants,D
         	// the "smoothMouseTracking" option depends on this to delay the action until the animation is done
         	sendMouseMessage();	
         	String combined = NetConn.SEND_MULTIPLE;	// includes a trailing space
+        	int nsent = 0;
+        	int nmessages = 0;
             while (!event.isEmpty())
 	            {	
 	                String ss = event.remove(0);
-	                if(ss.startsWith("+S ") && !useJointReview()) {
+	                if(ss.startsWith("+S "))
+	                { if(!useJointReview())
+	                	{
 	                	// this filters out the scroll moves when not in joint review
+	                	}
+	                	else { nmessages++; 
+	                	String msg = " "+NetConn.SEND_GROUP + KEYWORD_VIEWER+" "+ss+" ";
+	                	combined += msg.length()+msg;	// relay the scroll, but it doesn't count as a move
+
+	                	}
 	                }
 	                else {
+	                nsent++;
+	                nmessages++;
 	                // be careful about the padding.  Each subcommand should end with a space, so "combined" always ends with a space
 	                if(ss.charAt(0)=='@')
 	                {
@@ -4720,7 +4727,11 @@ public class Game extends commonPanel implements PlayConstants,OnlineConstants,D
 	                combined += msg.length()+msg;
 	                }}
 	            }
+            	if(nsent>0)
+            	{
+            	// don't append the game extension if the only messages were scroll messages
             	RecordingStrategy mode = v.gameRecordingMode();
+            	nmessages++;
             	if(mode!=RecordingStrategy.None)
             	{
             	String m = serverRecordString(mode);
@@ -4728,12 +4739,30 @@ public class Game extends commonPanel implements PlayConstants,OnlineConstants,D
 	            	{
 	            	 combined += (m.length()+1)+" "+m;
 	            	}
-            	}
+            	}}
 	            //System.out.println(my.trueName+" " +combined);
 	            // we'll get separate echos for each of the component messages
 	            // so remember how many to keep the books straight.
-        		sendMessageEtc(combined);
+         		if(nmessages>0) { sendMessageEtc(combined); }
          }
+    }
+
+
+    // send the viewer's notices to the server log, synchronously after every ViewerRun.
+    // These are separate from the events, which go to the other players.
+    public void afterViewerRun()
+    {	if(v!=null) { sendNotices(v.getNotices()); }
+    }
+    private void sendNotices(Vector<String> notices)
+    {	if(notices!=null)
+    	{
+    	while(!notices.isEmpty())
+    	{	String n = notices.remove(0);
+    		if(gameState.isConnected() && !offlineGame)
+    		{	G.print("Notice: "+n);
+    			sendMessage(NetConn.SEND_NOTE + n);
+    		}
+    	}}
     }
     private Object restoringGame = "";
     public void restoreOfflineGame()

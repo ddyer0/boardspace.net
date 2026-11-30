@@ -34,7 +34,7 @@ public interface Config extends CommonConfig{
     static final String IconsDir = "/icons.zip/icons/";
     // if true, use the NativeSockets implementation for networking
     // to make the overall code structure more like the codename1 implementation
-    static final boolean USE_NATIVE_SOCKETS = true; 
+   static final boolean USE_NATIVE_SOCKETS = true; 
    public static final int standardDisplayDensity = 96;
    public static final String DICEPATH = "/dice/";
    static final String feedbackUrl = "https://boardspace.net/cgi-bin/feedback.cgi";

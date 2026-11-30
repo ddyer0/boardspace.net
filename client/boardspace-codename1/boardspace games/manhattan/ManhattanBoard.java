@@ -2498,7 +2498,7 @@ class ManhattanBoard extends RBoard<ManhattanCell>	// for a square grid board, t
 	        	}
 		    m.cell = dest;
            	dropObject(dest,m.to_index,replay); 
-           	if(replay.animate)
+           	if(replay.animate && replay!=replayMode.Live)
            	{
            		animationStack.push(getSource());
            		animationStack.push(dest);

@@ -275,7 +275,7 @@ public class commonPanel extends FullscreenPanel
         if (can != null)
         {
 	       	can.ViewerRun(wait); 
-
+	       	afterViewerRun();
         }
         else if(wait>0)
         {	suspended = true;
@@ -293,6 +293,12 @@ public class commonPanel extends FullscreenPanel
     }
 
 
+    /**
+     * called synchronously after every ViewerRun, in the same thread.
+     * The default does nothing.
+     */
+    public void afterViewerRun() {}
+    
     public void update(SimpleObservable what, Object eventType, Object which)
     { //System.out.println("update"+what+which);
     	CanvasProtocol can = myCanvas;

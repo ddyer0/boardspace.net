@@ -395,12 +395,7 @@ private void ReStarting(boolean recon)
   updatePending=false;
   movingToSess=-1;
   startConnectTime = G.Date();
-  myNetConn.Connect("Lobby "+G.getPlatformName(),
-		  			sharedInfo.getString(GAMESERVERNAME,sharedInfo.getString(SERVERNAME)),
-		  			sharedInfo.getInt(LOBBYPORT,-1),
-		  			// login gives the browser the websocket port as LOBBYPORT
-		  			sharedInfo.getInt(WEBSOCKETPORT,sharedInfo.getInt(LOBBYPORT,-1)),
-		  			sharedInfo.getBoolean(USE_SSL,false));
+  myNetConn.Connect("Lobby "+G.getPlatformName(),sharedInfo);
 
   PutInSess(users.primaryUser(),null,0);
   }

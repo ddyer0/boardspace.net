@@ -58,6 +58,11 @@ public class ClientSocket implements SocketProxy
 			}
 		}
 	}
+	
+	public static boolean useNativeSockets()
+	{
+		 return Config.USE_NATIVE_SOCKETS && !G.isIOS();
+	}
 
 	public InetAddress getLocalAddress() {
 		return conn!=null ? conn.getLocalAddress() : null;

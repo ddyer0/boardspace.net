@@ -913,9 +913,17 @@ public class ManhattanViewer extends CCanvas<ManhattanCell,ManhattanBoard> imple
     	pb.setRectangle(r);
     	int w = G.Width(r);
     	int cellSize = w/15;
+    	
+    	  
+     	Color pcolor = pb.color.color;
+       	GC.setColor(gc,pcolor);
+       	GC.setOpacity(gc,0.1);
+       	GC.fillRect(gc,pl.playerBox);
+       	GC.setOpacity(gc,1.0);
+
+
     	Rectangle box = playerPersonality[pb.boardIndex];
        	Rectangle bombBox = playerBombDesigns[pb.boardIndex];
-
     	int bombsize = pb.setPosition(pb.stockpile,bombBox);
     	pb.setPosition(pb.personality,playerPersonality[pb.boardIndex],0,0);
     	int score = pb.calculateScore();

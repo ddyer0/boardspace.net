@@ -384,7 +384,7 @@ public abstract class CommonNetConn<TYPE> implements Runnable, Config
     }
     /** the game server: the port to connect to, and how */
     public final void setMachineTransport(Transport t,int inPort)
-    {
+    {	G.print("set transport ",t," ",inPort);
         machineTransport = t;
         machinePort = inPort;
     }
@@ -472,6 +472,7 @@ public abstract class CommonNetConn<TYPE> implements Runnable, Config
 	private SocketProxy machineConnection() throws IOException
 	{	String server = machineName;
 		int port = machinePort;
+		G.print("machineConnection to ",machineName," on ",port," transport ",machineTransport);
 		if(machineTransport!=Transport.Plain) { Plog.log.addLog("Open ",machineTransport," connection ",server,":",port); }
 		switch(machineTransport)
 		{
@@ -735,7 +736,7 @@ public abstract class CommonNetConn<TYPE> implements Runnable, Config
 	/** a plain socket connection, for the game server and for other connections such as side screens */
 	public static SocketProxy makeSocketConnection(String server,int port) throws IOException
 	{	Plog.log.addLog("Open socket ",server,":",port);
-		SocketProxy p = USE_NATIVE_SOCKETS && !G.isIOS()
+		SocketProxy p = ClientSocket.useNativeSockets()
 									? new ClientSocket(server, port)
 									: new Socket(server,port);
 		Plog.log.addLog("opened socket ",p);

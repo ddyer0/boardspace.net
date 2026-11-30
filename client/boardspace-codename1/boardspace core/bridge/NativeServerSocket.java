@@ -22,6 +22,9 @@ package bridge;
  * the key to making this work is that it also implements the I/O for the
  * underlying sockets.
  * 
+ * All the methods return integers, which if < -1 are error codes that should be
+ * re-thrown as IOException errors.
+ * 
  * @author Ddyer
  *
  */
