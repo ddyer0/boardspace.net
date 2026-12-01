@@ -1,4 +1,1 @@
-
-				package lib;
-				public interface Timestamp { String build = "29-November-2026 16:11"; } 
-			
+package lib; public interface Timestamp { String build =  "Tue 12/01/2026" ;} 

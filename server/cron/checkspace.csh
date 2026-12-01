@@ -3,23 +3,25 @@
 #
 # script to watch for low or rapidly declining disk space
 #
+#set echo
 ~/cron/dtest.csh $0 10
-source ~/cgi-bin/include.csh
-set alarm = 500000
-set rate = 100000
+source ~/www/cgi-bin/include.csh
+set alarm = 100000
+set rate =  10000
 #
-set space = `df | grep "/dev/xv"`
-set space = $space[3]
+set rspace = `df | grep "/dev/v"`
+set space = $rspace[4]
 set oldspace = 0
-if(-e oldspace) set oldspace = `cat oldspace`
+if(-e /tmp/oldspace) set oldspace = `cat /tmp/oldspace`
 @ decline = $oldspace - $space
 set msg = ""
 if($space < $alarm) then
  set msg = "Space on home is $space"
 endif
-
+echo `date` $rspace
+echo `date` $rspace >> $diskspace_log
 if($decline > $rate) then
- set msg = "Space on home declined from $oldspace to $space"
+ set msg = "Space on home declined from $oldspace to $rspace"
 endif
 
 if("$msg" != "") then
@@ -31,6 +33,9 @@ endofline
 #   all ok, it ran
 #EOF
 endif
+echo $space > /tmp/oldspace
+
+
 
 
 

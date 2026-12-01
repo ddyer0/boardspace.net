@@ -1,0 +1,34 @@
+<head>
+<title>Tantrix Game Reviewer</title>
+</head>
+<html>
+<BODY background="../../images/background.jpg" text="#000080" LINK="#0000FF" ALINK="#FF00FF" VLINK="#800080">
+<P><IMG SRC="../../images/MainHeader.gif" width=750 height=83 alt="Tantrix Game Reviwer">
+<blockquote>
+<h1>Tantrix Game Reviewer</h1>
+<p>
+Some things to know
+<ul>
+<li>The games saved here are all games played since Jan 2000. Games starting from Jan 1999 are archived offline.
+<li>Recent games are at the top level. Periodically, all the new games are moved into a new sub directory, named after the current date. Older games can be found in the yearly archive.
+<li>You can add comments by typing them in the chat area, and save commented games by using the <i>show text</i> menu item under <i>actions</i> in the viewer window. From there, you can use cut and paste to preserve the text in a file on your local machine.
+<li>At the moment, there is no way for you to upload commented games using your browser.  Stay tuned.
+</ul>
+<body>
+<p>
+<applet <!--#include virtual="/cgi-bin/gs_AppletTag.cgi" -->
+	width=420 height=400>
+<param name="viewerclass" value="G:TantrixReviewer">
+<param name=game value="tantrix">
+<param name="tantrix.classname" value="G:TantrixPuzzle">
+<param name=reviewOnly value=true>
+<param name=reviewerdir value="Games/">
+<param name=reviewOnly value=true>
+<param name=rootreviewer value=true>
+<param name=autorotate value="true">
+<param name=doautorotate value="true">
+<param name=spectator value="true">
+</applet>
+</blockquote>
+</body>
+</html>

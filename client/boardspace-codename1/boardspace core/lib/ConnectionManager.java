@@ -339,13 +339,14 @@ public class ConnectionManager implements OnlineConstants
     public String getLocalAddress()
     {
         NetConn my = myNetConn;
-
+        String address = "unknown";
         if (my != null)
         {
-            return (my.getLocalAddress());
+            String a = my.getLocalAddress();
+            if(a!=null) { address = a; }
         }
 
-        return ("0.0.0.0");
+        return (address);
     }
 
     public String errString()

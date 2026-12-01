@@ -7,12 +7,12 @@
 # depends on path set for mysql and database
 #
 ~/cron/dtest.csh $0 600
-set v = $?
+set v = $status
 #
 # dtest is a kludge to prevent scripts running twice
 #
 if ( $v == 0 ) then
-source ~/cgi-bin/include.csh
+source ~/www/cgi-bin/include.csh
 set sunset=2
 set now=`date`
 set month=$now[2]"-"$now[6]
@@ -23,7 +23,7 @@ set monthname="$month.txt"
 # save the map data
 #
 set rname2="$www_root/maps/PlayerMap-$month.txt"
-cd ~/cgi-bin/tlib
+cd ~/www/cgi-bin/tlib
 ./gs_locations.cgi "header=Tantrix Player Map as of $month" > tempfile
 #remove content_type line
 sed 1D tempfile > $rname2
@@ -39,7 +39,7 @@ endif
 #
 # database_info produces a list of directories and prefixes
 #
-cd ~/cgi-bin/tlib
+cd ~/www/cgi-bin/tlib
 set data = `perl database_info.pl op=saverankings`
 
 while ( $#data > 0 )
@@ -68,7 +68,7 @@ while ( $#data > 0 )
   endif
 
   set rname="${rdir}${name}-Rankings-$month.html"
-  cd ~/cgi-bin/
+  cd ~/www/cgi-bin/
   ./boardspace_rankings.cgi "game=$key" "n=99999" "header=Worldwide $name Rankings as of $month" > tempfile
   sed 1D tempfile > $rname
   rm tempfile

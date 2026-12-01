@@ -117,7 +117,7 @@ public class HWord implements StackIterator<HWord>,CompareTo<HWord>,Digestable,S
 	}
 
 	public Text shortMoveText(commonCanvas canvas,Font f) {
-		return TextChunk.create(name+((points>0) ? " ("+points+")" : ""));
+		return TextChunk.create(name.getString()+((points>0) ? " ("+points+")" : ""));
 	}
 
 	public int nVariations() {

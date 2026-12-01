@@ -629,7 +629,10 @@ public class commonPlayer implements Opcodes,lib.CompareTo<commonPlayer>,online.
         {
             commonPlayer p = players[i];
 
-            if ((p != null) && (p != this) && (localIP.equals(p.localIP)))
+            if ((p != null)
+            		&& (p != this) 
+            		&& (p.localIP!=null)
+            		&& (localIP.equals(p.localIP)))
             {
                 return (true);
             }

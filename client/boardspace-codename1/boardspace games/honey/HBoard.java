@@ -163,6 +163,7 @@ class HBoard extends hexBoard<HoneyCell> implements BoardProtocol,HoneyConstants
 
 		nonWords.clear();
 		words.clear();
+		myCommonWords.clear();
 		commonWords.clear();
 		
         // note that firstPlayer is NOT initialized here

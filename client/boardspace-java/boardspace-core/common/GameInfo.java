@@ -1051,7 +1051,8 @@ synchronized(allGames) {
 			OneBotPlus,
 			new double[]{1.0,0.01},
 			"barca.BarcaViewer","/barca/english/rules.html","about_barca.html",
-			null,false, WhiteOverBlack));
+			"https://www.youtube.com/watch?v=HRkv26AJinU&t=234s",false, WhiteOverBlack));
+				
 	}
 
 	{
@@ -1388,7 +1389,7 @@ synchronized(allGames) {
 			TwoBotsPlus,
 			new double[]{1.0,1.0,0.01},
 			"amazons.AmazonsViewer","/amazons/english/rules.html","about_amazons.html",
-			null,false, WhiteOverBlack));
+			"https://www.youtube.com/watch?v=kjSOSeRZVNg",false, WhiteOverBlack));
 	}
 	
 

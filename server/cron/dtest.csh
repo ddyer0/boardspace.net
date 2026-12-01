@@ -1,6 +1,5 @@
 #!/bin/csh -f
-set echo
-pwd
+#set echo
 #
 set target = $1
 set lastrun = $2
@@ -22,8 +21,8 @@ else
 #
 if (-e ${target}.lastrun) then
  # file exits, make sure it is old
- set runon = `filetest -C "${target}.lastrun"`
- set now = `filetest -C "${target}.lock"`
+ set runon = `stat -c %Z "${target}.lastrun"`
+ set now = `stat -c %Z "${target}.lock"`
  @ runon = $runon + $lastrun
  if ( $now < $runon ) then
     echo `date` "${target}.lastrun exists and is too new" >>& cronlog.txt
@@ -40,7 +39,7 @@ else
 endif
 
 
-rm -rf " ${target}.lastrun"
+rm -rf "${target}.lastrun"
 touch "${target}.lastrun"
 rm -rf "${target}.lock"
 endif

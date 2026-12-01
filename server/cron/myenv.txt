@@ -1,0 +1,26 @@
+USER=boardspace
+LOGNAME=boardspace
+HOME=/home/boardspace
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
+SHELL=/usr/bin/tcsh
+TERM=xterm
+DISPLAY=localhost:11.0
+SSH_AUTH_SOCK=/home/boardspace/.ssh/agent/s.qyxVLdJCv3.sshd.fshYtsgpN3
+XDG_SESSION_ID=156
+XDG_SESSION_TYPE=tty
+XDG_SESSION_CLASS=user
+XDG_RUNTIME_DIR=/run/user/1000
+DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+LANG=C.UTF-8
+SSH_CLIENT=47.177.5.89 53814 22
+SSH_CONNECTION=47.177.5.89 53814 74.50.113.245 22
+SSH_TTY=/dev/pts/1
+NLSPATH=/usr/share/locale/%L/LC_MESSAGES/%N.cat:/usr/share/locale/%l/LC_MESSAGES/%N.cat
+HOSTTYPE=x86_64-linux
+VENDOR=unknown
+OSTYPE=linux
+MACHTYPE=x86_64
+SHLVL=1
+PWD=/home/boardspace/cron
+GROUP=users
+HOST=future.boardspace.net

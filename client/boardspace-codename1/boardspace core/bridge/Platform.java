@@ -719,19 +719,21 @@ windroid
     	}}
     }
     public static String getLocalIpAddress()
-    {	if(G.isAndroid())
+    {	String address = "unknown";
+    	if(G.isAndroid())
 		{
     	try {
     	if(checkSupport(installerPackage))
     		{	   	
-    		return(installerPackage.getLocalWifiIpAddress());
+    		String a = installerPackage.getLocalWifiIpAddress();
+    		if(a!=null) { address = a; }
      		}
     	} 
     	catch (Throwable err)
     	{
     		Http.postError(installerPackage,"native error ",err);
     	}}
-    	return("unknown");
+    	return(address);
     }
     static final public boolean isSimulator() 
     {	boolean sim = CN.isSimulator();

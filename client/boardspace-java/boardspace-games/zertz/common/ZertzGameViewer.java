@@ -776,7 +776,7 @@ public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameCon
         b.ballSummary(SECOND_PLAYER_INDEX));
     }
 
-    public SimpleRobotProtocol newRobotPlayer() { return(new autoPlay2()); }
+    public SimpleRobotProtocol newRobotPlayer() { return(new autoPlay2()); }	// autoPlay3 adds goal search for bestbot and testbot, otherwise it is autoPlay2
 
     public String sgfGameVersion() { return(SGF_GAME_VERSION); }
     

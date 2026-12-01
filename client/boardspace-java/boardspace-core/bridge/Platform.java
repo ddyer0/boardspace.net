@@ -720,11 +720,15 @@ public static Object MakeInstance(Class<?> cl)
 
     public static String getLocalIpAddress() 
     {	InetAddress inetAddress;
+    	String address = "unknown";
 		try {
 		inetAddress = InetAddress.getLocalHost();
-    	return(inetAddress.getHostAddress());
+    	if(inetAddress!=null) 
+    		{ String a = inetAddress.getHostAddress(); 
+    		  if(a!=null) { address = a; }
+    		}
 		} catch (UnknownHostException e) {	}
-		return("unknown");
+		return(address);
     }
     
  	public static NativeInterface MakeNative(Class<?>cl)

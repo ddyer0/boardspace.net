@@ -1,8 +1,8 @@
 #!/bin/csh
 #set echo
 ~/cron/dtest.csh $0 60
-source ~/cgi-bin/include.csh
-set v = $?
+source ~/www/cgi-bin/include.csh
+set v = $status
 if ( $v == 0 ) then
 set now=`date`
 cd ~/cron/backup

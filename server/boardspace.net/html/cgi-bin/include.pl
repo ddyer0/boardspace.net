@@ -91,7 +91,7 @@ $from_email = "registrationdesk\@boardspace.net";
 $bonus_games=5;
 $mobile_login_message = "none";
 $enablescroll='true';
-$mobile_version_info = "android_version 9.69 ios_version 9.68 igt_version 9.69 test_games xx enable_games xx disable_games xx java_version $class_dir ios_min_version 8.99 android_min_version 8.99 igt_min_version 8.99 android_reject_versions 8.87 ios_reject_versions 8.87 igt_reject_versions 8.87 ";
+$mobile_version_info = "android_version 9.72 ios_version 9.72 igt_version 9.72 test_games xx enable_games xx disable_games xx java_version $class_dir ios_min_version 8.99 android_min_version 8.99 igt_min_version 8.99 android_reject_versions 8.87 ios_reject_versions 8.87 igt_reject_versions 8.87 ";
 #
 # crypto bits
 #
