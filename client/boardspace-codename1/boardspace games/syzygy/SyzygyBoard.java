@@ -1000,6 +1000,7 @@ class SyzygyBoard extends hexBoard<SyzygyCell> implements BoardProtocol,SyzygyCo
 			win[whoseTurn^1] = true;
 			setState(SyzygyState.GAMEOVER_STATE);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(SyzygyState.GAMEOVER_STATE);

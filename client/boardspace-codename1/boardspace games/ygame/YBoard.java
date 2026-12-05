@@ -802,6 +802,7 @@ void doSwap(replayMode replay)
 			win[whoseTurn^1] = true;
 			setState(YState.Gameover);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(YState.Gameover);
@@ -1104,4 +1105,4 @@ public void ufBookkeeping(YCell dest,YChip po)
 		*/
 	}
 }
-}
+}

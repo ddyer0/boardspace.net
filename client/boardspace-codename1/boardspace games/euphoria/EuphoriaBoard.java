@@ -7452,6 +7452,7 @@ private void doAmandaTheBroker(EuphoriaCell dest,replayMode replay,RecruitChip a
 			win[whoseTurn^1] = true;
 			setState(EuphoriaState.Gameover);
 			break;
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(EuphoriaState.Gameover);

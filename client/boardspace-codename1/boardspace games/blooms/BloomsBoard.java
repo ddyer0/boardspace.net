@@ -1100,6 +1100,7 @@ class BloomsBoard extends hexBoard<BloomsCell> implements BoardProtocol
 			AR.setValue(score,-1);
 			setState(BloomsState.Gameover);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			AR.setValue(score,-1);

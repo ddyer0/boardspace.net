@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/js/site.js"></script>
+<title>Boardspace.net BoardGameGeek tools</title>
+<style>
+main{font-family:sans-serif;color:#222;line-height:1.45}
+main h1{text-align:center}
+main{max-width:52em;margin:0 auto;padding:0 18px 40px}
+main h1{font-size:1.6em;margin:.4em 0 .2em}
+.tool{background:#fff;border:1px solid #d8d8de;border-radius:6px;padding:14px 20px;margin:18px 0}
+.tool h2{margin:.2em 0 .4em;font-size:1.3em}
+.tool h2 a{text-decoration:none}
+.go{display:inline-block;margin:4px 0 8px;padding:6px 14px;background:#3f3a60;color:#fff;border-radius:4px;text-decoration:none;font-weight:bold}
+.go:hover{background:#5a5388}
+.who{font-size:.9em;color:#666}
+code{background:#eee;padding:1px 4px;border-radius:3px}
+h3{font-size:1em;margin:1em 0 .3em}
+ul{margin:.3em 0}
+</style>
+</head>
+<body style="background-image: url(/images/background-image.jpg);">
+<center>
+<table style="text-align: left; width: 100%;" border="1" cellpadding="2" cellspacing="2">
+<tbody>
+<tr>
+<td><h1 style="text-align: center;"><a href="/"><img alt="boardspace.net" src="/images/master-logo.jpg" style="width: 600px; height: 100px; border: 0;"></a></h1></td>
+<td>
+<div id="google_translate_element"></div>
+<script type="text/javascript">
+function googleTranslateElementInit() {
+new google.translate.TranslateElement({pageLanguage: 'en', layout: google.translate.TranslateElement.InlineLayout.SIMPLE}, 'google_translate_element');
+}
+</script>
+<script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit">
+</script>
+</td>
+</tr>
+</tbody>
+</table>
+<h1 style="text-align: center;">A Place for Board Games <a href="https://www.facebook.com/pages/Boardspacenet/147924481942900" target="_new"><img src="/images/fb-like.jpg" alt="Like our facebook page" title="Like our facebook page" height="25" width="50"></a>
+</h1>
+</center>
+<main>
+<h1>BoardGameGeek tools</h1>
+<p>Boardspace.net keeps two lists on <a href="https://boardgamegeek.com">BoardGameGeek</a>:
+<a href="https://boardgamegeek.com/geeklist/12240/proposed-boardspacenet-games">Proposed BoardSpace.net games</a>,
+where BGG users suggest games and vote for them with thumbs, and
+<a href="https://boardgamegeek.com/geeklist/21458">Current Boardspace.net Games</a>,
+the games already playable here. These two tools work with those lists.</p>
+
+<div class="tool">
+<h2><a href="/cgi-bin/bgg/geeklist_check.cgi">Is it on the geeklist?</a></h2>
+<a class="go" href="/cgi-bin/bgg/geeklist_check.cgi">Check a game</a>
+<span class="who">Public</span>
+<p>Answers one question: is a particular game already on a geeklist? Use it before
+proposing a game, to see whether someone has suggested it already or whether it is
+already playable at Boardspace.</p>
+<h3>How to use it</h3>
+<ul>
+<li>Enter the game as a BGG game number, a <code>boardgamegeek.com/boardgame/...</code>
+address, or simply its name.</li>
+<li>Pick the list: the proposed-games list is the default and the current-games list is
+offered too; any other geeklist number or address also works.</li>
+<li>The answer is Yes (with links to the matching entries) or No.</li>
+<li>For scripts, add <code>format=text</code> to get a one-line plain-text answer
+(<code>yes&nbsp;…</code>, <code>no</code> or <code>error:&nbsp;…</code>), e.g.
+<code>/cgi-bin/bgg/geeklist_check.cgi?game=hive&amp;format=text</code></li>
+</ul>
+<h3>Notes</h3>
+<ul>
+<li>Uses BGG's official XML API, which needs a registered application token
+(<code>BGG_TOKEN</code> in the Apache configuration, or <code>$::bgg_token</code>
+in <code>cgi-bin/include.pl</code>).</li>
+<li>Each geeklist is cached for ten minutes, so a game added on BGG may take
+that long to show up.</li>
+</ul>
+</div>
+
+<div class="tool">
+<h2><a href="/cgi-bin/bgg/geeklist_common.cgi">Which geeklists have both X and Y?</a></h2>
+<a class="go" href="/cgi-bin/bgg/geeklist_common.cgi">Compare two games</a>
+<span class="who">Public</span>
+<p>Finds every BGG geeklist that contains both of two games. Lists that pair two games
+are a quick way to see how BGG users group them: "games like X", families of related
+designs, best-of lists, and so on. It works for any two games, not just Boardspace ones.</p>
+<h3>How to use it</h3>
+<ul>
+<li>Enter each game as a name, a BGG game number, or a
+<code>boardgamegeek.com/boardgame/...</code> address.</li>
+<li>First the page lists BGG's matches for each name, with a picture, a link to the
+game and its year. The exact match (or BGG's best match) is ticked; tick the games you
+actually mean and press <b>Find geeklists with both</b>.</li>
+<li>Ticking more than one game on a side (say Hive and Hive Pocket) finds lists that
+contain any of them together with any game ticked on the other side.</li>
+<li>Results list each geeklist with its owner, size, thumbs and last update, most-thumbed
+first, plus direct links to the two games' entries in it.</li>
+<li>Flea-market, trade and auction lists are hidden unless you tick the box to include
+them.</li>
+</ul>
+<h3>Notes</h3>
+<ul>
+<li>The first search for a game reads every geeklist it is on, 50 at a time, which takes
+a few seconds for most games. The result is cached for six hours, so later searches
+with that game are quick.</li>
+<li>Very popular games appear on thousands of lists (Catan is on over 11,000). Only the
+6,000 most-thumbed lists per game are checked, and the page says when that limit was hit.</li>
+<li>Trade lists are recognized by their titles ("flea", "market", "trade", "auction",
+"for sale" and similar), so the filter can occasionally miss one or hide one too many.</li>
+<li>Uses the same unpublished calls as BGG's own game pages; no BGG account is needed.</li>
+</ul>
+</div>
+
+<div class="tool">
+<h2><a href="/cgi-bin/bgg/geeklist-sort.cgi">Sort a geeklist by thumbs</a></h2>
+<a class="go" href="/cgi-bin/bgg/geeklist-sort.cgi">Open the sorter</a>
+<span class="who">For the list's owner</span>
+<p>Reorders a geeklist so the most-thumbed entries come first. On the proposed-games
+list, thumbs are votes, so the order shows which games have the most support; sorting
+by hand on BGG is tedious for a list of several hundred entries.</p>
+<h3>How to use it</h3>
+<ul>
+<li>Sign in with your BoardGameGeek username and password. The password goes to BGG
+once and is not stored; the page keeps only BGG's sign-in token, in a cookie, for 30
+days or until you choose "forget login".</li>
+<li>Enter a geeklist number (the proposed-games list is the default) and press
+<b>Preview</b>. This reads every entry's thumbs, which takes about a minute for a large
+list, and shows the new order with each entry's old position and how far it moves.
+Nothing changes on BGG yet.</li>
+<li>If the order looks right, press <b>Apply this order</b>. Entries with equal thumbs
+keep their current relative order.</li>
+</ul>
+<h3>Notes</h3>
+<ul>
+<li>Any public geeklist can be previewed, and the page always shows who owns it, but
+Apply is offered only when the list belongs to the signed-in user.</li>
+<li>Before saving, the sorter re-reads the list and refuses if entries were added or
+removed since the preview.</li>
+<li>It uses the same unpublished calls as BGG's own "Bulk Order Items" editor, so a
+change on BGG's side can break it.</li>
+</ul>
+</div>
+</main>
+</body>
+</html>

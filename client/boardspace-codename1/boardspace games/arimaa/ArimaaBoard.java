@@ -2173,6 +2173,7 @@ public long positionDigest()
             setState(ArimaaState.PUZZLE_STATE);
  
             break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			setGameOver(true,false);
 			break;

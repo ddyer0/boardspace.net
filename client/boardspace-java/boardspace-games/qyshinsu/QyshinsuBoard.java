@@ -711,6 +711,7 @@ class QyshinsuBoard extends circBoard<QyshinsuCell> implements BoardProtocol,Qys
 		case MOVE_LOSEGAMEONTIME:
 			setGameOver(false,true);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			setGameOver(true,false);
 			break;

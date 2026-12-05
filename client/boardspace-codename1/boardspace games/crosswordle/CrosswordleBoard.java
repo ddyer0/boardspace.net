@@ -550,6 +550,7 @@ package crosswordle;
 			break;
 
       case MOVE_GAMEOVERONTIME:
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
     	   win[whoseTurn] = true;
     	   setState(CrosswordleState.Gameover);
     	   break;

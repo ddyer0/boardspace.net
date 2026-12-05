@@ -100,8 +100,8 @@ See Software License in the program file.
 # HISTORY
 #
 # Version 0.4
-# $Date: 2006/03/09 11:11:39 $
-# $Revision: 0.1 $
+# $Date: 2026/12/04 01:47:32 $
+# $Revision: 1.1 $
 #
 # Version 0.2 18 Dec 2005 19:42:01 EST
 #   Dan Bricklin, Software Garden, Inc. (http://www.softwaregarden.com/)

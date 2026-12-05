@@ -1718,6 +1718,7 @@ class MedinaBoard extends rectBoard<MedinaCell> implements BoardProtocol,MedinaC
 	     	   setState(MedinaState.GAMEOVER_STATE);
 			break;
 
+        case MOVE_OTHERRESIGN:	// the player not on move resigned
         case MOVE_GAMEOVERONTIME:
      	   win[whoseTurn] = true;
      	   setState(MedinaState.GAMEOVER_STATE);

@@ -929,4 +929,7 @@ public class LoaViewer extends commonCanvas implements UIC
     }
 
 
+
+    /** no out of turn resign: loa has its own move parser */
+    public boolean canResignOutOfTurn() { return false; }
 }

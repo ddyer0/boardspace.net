@@ -636,6 +636,7 @@ class SpanglesBoard extends triBoard<SpanglesCell> implements BoardProtocol,Span
 			win[whoseTurn^1] = true;
 			setState(SpanglesState.GAMEOVER_STATE);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(SpanglesState.GAMEOVER_STATE);

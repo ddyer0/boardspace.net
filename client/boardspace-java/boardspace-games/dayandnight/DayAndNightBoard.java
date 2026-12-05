@@ -769,6 +769,7 @@ class DayAndNightBoard
 	    	   setState(DayAndNightState.Gameover);
 			break;
 
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(DayAndNightState.Gameover);

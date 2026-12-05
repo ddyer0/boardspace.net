@@ -759,6 +759,7 @@ class KnockaboutBoard extends hexBoard<KnockaboutCell> implements BoardProtocol,
 			setGameOver(false,true);
 			break;
 
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			setGameOver(true,false);
 			break;
@@ -1015,4 +1016,4 @@ class KnockaboutBoard extends hexBoard<KnockaboutCell> implements BoardProtocol,
   	return(all);
  }
  
-}
+}

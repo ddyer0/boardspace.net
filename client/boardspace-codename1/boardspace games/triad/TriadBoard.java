@@ -801,6 +801,7 @@ class TriadBoard extends hexBoard<TriadCell> implements BoardProtocol,TriadConst
 			win[whoseTurn^1] = true;
 			setState(TriadState.GAMEOVER_STATE);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(TriadState.GAMEOVER_STATE);
@@ -1094,4 +1095,4 @@ double dumbotEval(int player,boolean print)
 
 	return(val);
 }
-}
+}

@@ -1386,6 +1386,7 @@ class OctilesBoard extends rectBoard<OctilesCell>implements BoardProtocol,Octile
 			setState(OctilesState.GAMEOVER_STATE);
 			break;
 		case MOVE_GAMEOVERONTIME:
+        case MOVE_OTHERRESIGN:	// the player not on move resigned
       	   win[whoseTurn] = true;
       	   setState(OctilesState.GAMEOVER_STATE);
       	   break;

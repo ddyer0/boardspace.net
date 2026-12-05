@@ -1061,6 +1061,7 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
 			setGameOver(false,true);
 			break;
 
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			setGameOver(true,false);
 			break;

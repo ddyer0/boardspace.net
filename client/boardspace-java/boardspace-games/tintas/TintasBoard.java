@@ -799,6 +799,7 @@ class TintasBoard extends hexBoard<TintasCell> implements BoardProtocol,TintasCo
 			win[whoseTurn^1] = true;
 			setState(TintasState.Gameover);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(TintasState.Gameover);

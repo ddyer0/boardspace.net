@@ -4689,7 +4689,14 @@ public class Game extends commonPanel implements PlayConstants,OnlineConstants,D
             while (!event.isEmpty())
 	            {	
 	                String ss = event.remove(0);
-	                if(ss.startsWith("+S "))
+	                if(v.isRequestEvent(ss))
+	                {	// requests and replies from the player not on move are relayed, but
+	                	// they aren't moves, so they don't cause the game record to be sent
+	                	nmessages++;
+	                	String msg = " "+NetConn.SEND_GROUP + KEYWORD_VIEWER+" "+ss+" ";
+	                	combined += msg.length()+msg;
+	                }
+	                else if(ss.startsWith("+S "))
 	                { if(!useJointReview())
 	                	{
 	                	// this filters out the scroll moves when not in joint review
@@ -4845,7 +4852,8 @@ public class Game extends commonPanel implements PlayConstants,OnlineConstants,D
     }
     private void makeRobotMove(commonPlayer p,commonMove m)
     {
-    	if(m!=null) 
+    	// the game may have ended while the robot was thinking, for example by resignation
+    	if(m!=null && !v.GameOver()) 
     		{
     		String str = m.moveString();
     		if((p==my) || offlineGame)

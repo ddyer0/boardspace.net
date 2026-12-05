@@ -763,6 +763,7 @@ class GobGameBoard extends rectBoard<GobCell> implements BoardProtocol,GobConsta
 			setGameOver(false,true);
 			break;
 
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			setGameOver(true,false);
 			break;

@@ -622,6 +622,7 @@ class CheBoard extends infiniteRectangularBoard<CheCell> implements BoardProtoco
 			setState(CheState.GAMEOVER_STATE);
         	break;
 
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(CheState.GAMEOVER_STATE);

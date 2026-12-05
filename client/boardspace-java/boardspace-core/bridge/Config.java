@@ -35,6 +35,12 @@ public interface Config extends CommonConfig
    // if true, use the NativeSockets implementation for networking
     // to make the overall code structure more like the codename1 implementation
    static final boolean USE_NATIVE_SOCKETS = true; 
+   
+   // if true, send the out of turn resign opcodes PleaseResign, DoItYourself and OtherResign.
+   // Clients that predate them can't parse them, so this should stay false until those 
+   // clients are retired.  When false, a client neither asks to resign out of turn nor
+   // answers such a request.
+   static final boolean OUT_OF_TURN_RESIGN = false;
    public static final int standardDisplayDensity = 96;
  
    // dictionary defs are loaded from the same resource as the basic words

@@ -1,0 +1,36 @@
+<html>
+<title>Player Map</title>
+<!-  src="https://cjrtnc.leaningtech.com/LATEST.txt">
+<head> 
+<script src="https://cjrtnc.leaningtech.com/3.0rc2/cj3loader.js"></script>
+<script src="/js/site.js"> </script>
+<script src="/js/cheerpj.js"></script>
+</head>
+
+<body background="/images/background-image.jpg">
+<meta charset="utf-8">
+<frame id="if" width=900 height=500>
+
+</frame>
+
+<script>
+async function myInit() {
+	await initNatives();
+	cheerpjCreateDisplay(900,500,document.getElementById("if")); touchTest();
+	var server = window.location.host;
+	cheerpjRunMain("util.JWSApplication", "/app/java/jws/OnlineLobby.jar",
+		"servername",server,
+		"framewidth","900",
+		"frameheight","500",
+		"offline","true",
+		"mainclass","online.common.MapViewer",
+		"viewerclass","none",
+		"rootname","Map of Boardspace players",
+		"fixedsize","true"); 
+	}
+myInit();
+</script>
+
+</body>
+</html>
+

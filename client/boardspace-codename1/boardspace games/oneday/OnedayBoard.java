@@ -1444,6 +1444,7 @@ public class OnedayBoard extends RBoard<OnedayCell> implements BoardProtocol,One
 	     	   win[whoseTurn^1] = true;
 	      	   setState(OnedayState.Gameover);
 			break;
+        case MOVE_OTHERRESIGN:	// the player not on move resigned
         case MOVE_GAMEOVERONTIME:
       	   win[whoseTurn] = true;
       	   setState(OnedayState.Gameover);

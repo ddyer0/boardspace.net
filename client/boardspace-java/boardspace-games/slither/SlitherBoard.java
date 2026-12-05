@@ -1085,6 +1085,7 @@ class SlitherBoard
 	    	   win[whoseTurn^1] = true;
 	    	   setState(SlitherState.Gameover);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(SlitherState.Gameover);

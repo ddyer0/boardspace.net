@@ -24,11 +24,17 @@ If not, see https://www.gnu.org/licenses/.
  *
  * Usage:
  *   String result = Translator.translate("french", "Select #1");
- *   // → "Sélectionner #1"
  *
  * Set your API key via the ANTHROPIC_API_KEY environment variable,
  * or pass it explicitly to the overloaded method:
  *   String result = Translator.translate("german", "Next Draw", "sk-ant-...");
+ *   
+ *   The current protocol is that the api key is stored in the "secrets.pl" file on the
+ *   server, and passed to the client as part of the login package.
+ *   
+ *   The antropic account associated with this is gamemaster@boardspace.net
+ *   at https://console.anthropic.com
+ *   	
  */
 public class Translator {
 	private static final String ANTROPIC_HOST = "https://api.anthropic.com";
@@ -98,10 +104,15 @@ public class Translator {
         			{"x-api-key",         apiKey},
         			{"anthropic-version", API_VER}			
         		};
-        	boolean useProxy = G.isCheerpj()||G.isJS();
-        	UrlResult result = Http.postURL( useProxy ? Http.getHostName() : ANTROPIC_HOST,
-        									useProxy ? PROXY_ANTROPIC_API : ANTROPIC_API, props,
-        									requestBody,null,new UrlResult());
+        	boolean proxy = useProxy || G.isCheerpj() || G.isJS();
+        	UrlResult result = post(proxy,props,requestBody);
+        	if(!proxy && notAllowed(result))
+        	{	// direct requests are refused from some places ("request not allowed");
+        		// switch to the server's proxy, for this request and all later ones.
+        		G.print("translation: direct request not allowed, switching to the proxy");
+        		useProxy = true;
+        		result = post(true,props,requestBody);
+        	}
         	return extractTranslation(result);
          	/*
          	// this is the original code that claude produced to make the http request
@@ -130,6 +141,25 @@ public class Translator {
         } catch (Exception e) {
             throw new TranslationException("HTTP request failed: " + e.getMessage(), e);
         }
+    }
+
+    // true after a direct request has been refused; use the proxy from then on
+    private static boolean useProxy = false;
+
+    private static UrlResult post(boolean proxy,String props[][],String requestBody)
+    {
+    	return Http.postURL( proxy ? Http.getHostName() : ANTROPIC_HOST,
+    						 proxy ? PROXY_ANTROPIC_API : ANTROPIC_API, props,
+    						 requestBody,null,new UrlResult());
+    }
+    // the api's "forbidden" response, which may arrive as the error or as the body
+    private static boolean notAllowed(UrlResult result)
+    {
+    	return contains(result.error,"request not allowed") || contains(result.text,"request not allowed");
+    }
+    private static boolean contains(String s,String what)
+    {
+    	return s!=null && s.toLowerCase().indexOf(what)>=0;
     }
 
     // -- JSON helpers (no external library needed) -----------------------------

@@ -40,6 +40,13 @@ public interface Opcodes extends UniversalConstants
 	static final String UNDO_REQUEST = "PleaseUndo";
 	static final String UNDO_DECLINE = "DontUndo";
 	static final String UNDO_ALLOW = "AllowUndo";
+	// resign when it's not your turn.  The player not on move sends PleaseResign; the player
+	// on move always agrees, and executes OtherResign, which ends the game with the player
+	// on move as the winner.  If the request arrives after the player on move has finished
+	// his move, he replies DoItYourself, and the requester resigns normally.
+	static final String RESIGN_REQUEST = "PleaseResign";
+	static final String RESIGN_YOURSELF = "DoItYourself";
+	static final String OTHER_RESIGN = "OtherResign";
 	static final String PEEK = "Peek";	// peeked at new state, prevents undo
 	static final String P0 = "P0";
 	static final String P1 = "P1";
@@ -68,6 +75,9 @@ public interface Opcodes extends UniversalConstants
 	static final int ScrollGameRecord = -120;
 	static final int MOVE_GAMEOVERONTIME = -121;
 	static final int MOVE_LOSEGAMEONTIME = -122;
+	static final int MOVE_PLEASERESIGN = -123;
+	static final int MOVE_DOITYOURSELF = -124;
+	static final int MOVE_OTHERRESIGN = -125;	// the player not on move resigned, the player on move wins
 	
 	static int nextPlayer[] = {SECOND_PLAYER_INDEX,FIRST_PLAYER_INDEX};
 	enum GameId implements CellId
@@ -114,6 +124,10 @@ public interface Opcodes extends UniversalConstants
 		ShowNumbers("Numbers",MOVE_UNKNOWN),
 		PlaceAnnotation("PlaceAnnotation",MOVE_UNKNOWN),
 		StopAnnotation("StopAnnotation",MOVE_UNKNOWN),
+		ResignYes("ResignYes",MOVE_UNKNOWN),		// yes in the resign confirmation overlay
+		ResignNo("ResignNo",MOVE_UNKNOWN),		// no in the resign confirmation overlay
+		EndGameYes("EndGameYes",MOVE_UNKNOWN),	// yes in the turn based endgame overlay
+		EndGameNo("EndGameNo",MOVE_UNKNOWN),	// no in the turn based endgame overlay
 
 		;
 		public String shortName = name();

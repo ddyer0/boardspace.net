@@ -1201,6 +1201,7 @@ class BreakingAwayBoard extends RBoard<BreakingAwayCell> implements BoardProtoco
 			win[whoseTurn^1] = true;
 			setState(BreakState.GAMEOVER_STATE);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(BreakState.GAMEOVER_STATE);

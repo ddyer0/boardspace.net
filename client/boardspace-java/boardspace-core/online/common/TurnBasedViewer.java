@@ -291,7 +291,7 @@ public class TurnBasedViewer extends exCanvas implements LobbyConstants
 	/**
 	 * local cache for an async game on the server. 
 	 */
-	enum AsyncId implements CellId { Cancel, Accept, Start, Play, Spectate, EndGame};
+	enum AsyncId implements CellId { Cancel, Accept, Start, Play, Offturn, Spectate, EndGame};
 	
 	@SuppressWarnings("serial")
 	/**
@@ -545,9 +545,12 @@ public class TurnBasedViewer extends exCanvas implements LobbyConstants
 				String msg = s.get(ToMoveMessage,uids.getName(whoseturn));
 				l = left+buttonW+hSpace;
 				GC.Text(gc,false,l,top,buttonW,lineH,Color.blue,null,msg);
-				boolean active = (loggedInUser!=null && (whoseturn==loggedInUser.uid()));
-				if(active) { role = AsyncId.Play ; }
-				button = active
+				// the whoseturn==loggedInUser turned the client into a complete spectator
+				// which had the effect of disabling out-of-turn resign.  It should be ok
+				// to make this change because the turn actions are controlled everywhere.
+				boolean active = (loggedInUser!=null /* && (whoseturn==loggedInUser.uid())*/);
+				if(active) { role = (whoseturn==loggedInUser.uid()) ? AsyncId.Play : AsyncId.Offturn ; }
+				button = role==AsyncId.Play
 							? MoveMessage 
 							: ViewGameMessage;
 				BSDate last= new BSDate(lastTime+" GMT");
@@ -952,6 +955,7 @@ public class TurnBasedViewer extends exCanvas implements LobbyConstants
 			{
 			case EndGame:
 			case Play:
+			case Offturn:
 			case Spectate:
 				if(this.game==null)
 				{

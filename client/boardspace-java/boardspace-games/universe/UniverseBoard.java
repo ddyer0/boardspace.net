@@ -3059,6 +3059,7 @@ class UniverseBoard extends squareBoard<UniverseCell> implements BoardProtocol,U
 			win[whoseTurn^1] = true;
 			setState(UniverseState.GAMEOVER_STATE);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(UniverseState.GAMEOVER_STATE);

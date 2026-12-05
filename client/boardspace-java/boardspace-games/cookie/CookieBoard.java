@@ -1289,6 +1289,7 @@ class CookieBoard extends hexBoard<CookieCell> implements BoardProtocol,CookieCo
 			win[whoseTurn^1] = true;
 			setState(CookieState.GAMEOVER_STATE);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(CookieState.GAMEOVER_STATE);

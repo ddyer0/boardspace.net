@@ -1772,6 +1772,7 @@ class PendulumBoard
 		case MOVE_LOSEGAMEONTIME:
 			win[whoseTurn^1] = true;
 			setState(PendulumState.Gameover);
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
 			break;
 
 		case MOVE_GAMEOVERONTIME:

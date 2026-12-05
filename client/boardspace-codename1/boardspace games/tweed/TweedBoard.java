@@ -863,6 +863,7 @@ public boolean Execute(commonMove mm,replayMode replay)
 		   setState(TweedState.Gameover);
 		break;
 
+   case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(TweedState.Gameover);

@@ -290,7 +290,8 @@ public class XFrame implements WindowListener,SizeProvider,LFrameProtocol
 	public void killFrame()
     { 
         pleaseKill = true;			// remember some tried to do it
-        if(!dontKill) { killed = true; setVisible(false);}
+        // check the parent in case we're already removed
+        if((myFrame.getParentContainer()!=null) && !dontKill) { killed = true; setVisible(false);}
         	
         }
 

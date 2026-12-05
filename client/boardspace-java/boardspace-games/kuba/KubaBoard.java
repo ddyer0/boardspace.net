@@ -1054,6 +1054,7 @@ class KubaBoard extends rectBoard<KubaCell> implements BoardProtocol,KubaConstan
 			setGameOver(false,true);
 			break;
             
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			setGameOver(true,false);
 			break;

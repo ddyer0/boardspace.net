@@ -916,6 +916,7 @@ class FrogBoard extends hexBoard<FrogCell> implements BoardProtocol, FrogConstan
         	setState(FrogState.GAMEOVER_STATE);
 			break;
 
+        case MOVE_OTHERRESIGN:	// the player not on move resigned
         case MOVE_GAMEOVERONTIME:
         	win[whoseTurn] = true;
         	setState(FrogState.GAMEOVER_STATE);

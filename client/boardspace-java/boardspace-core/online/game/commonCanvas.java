@@ -119,6 +119,8 @@ public abstract class commonCanvas extends exCanvas
     public  static final String TileSizeMessage = "Tile Size";
     public  static final String SwapDescription = "Swap Colors with your opponent";
     private  static String NoResignMessage = "You cannot resign in a multiplayer game";
+    private  static final String ResignRequestMessage = "Your resignation has been sent to your opponent";
+    private  static final String NoResignResponseMessage = "Your opponent did not respond to your resignation";
     public  static String ReverseView = "Reverse View";
     public  static String ReverseViewExplanation = "Rotate the board 180 degrees";
     public  static String YourTurnMessage = "Your Turn";
@@ -176,6 +178,7 @@ public abstract class commonCanvas extends exCanvas
     private static String EndGameMessage = "End the game as a win for you";
     private static String YesMessage = "Yes";
     private static String NoMessage = "No";
+    private static final String ConfirmResignMessage = "Resign this game?";
 	/**
 	 * board cell iterator types, used to iterate over all cells of a game board.
 	 * @author Ddyer
@@ -469,6 +472,7 @@ public abstract class commonCanvas extends exCanvas
 	    private LaunchUserStack localPlayers = new LaunchUserStack();
 	    private boolean gameOverlayEnabled = false;
 	    private boolean endgameOverlayEnabled = false;
+	    private boolean resignOverlayEnabled = false;	// confirm a resignation
 	    private Thread displayThread = null;
 	    private String lastParsed = "";
 		private SimpleRobotProtocol extraBot;
@@ -558,6 +562,7 @@ public abstract class commonCanvas extends exCanvas
 	    	EndGameMessage,
 	    	YesMessage,
 	    	NoMessage,
+	    	ConfirmResignMessage,
 			VcrMoveMessage,
 			SaveSingleGame,
 			//ReplayGameFolder, // debug only
@@ -590,6 +595,8 @@ public abstract class commonCanvas extends exCanvas
 			ColorBlindOption,
 			// game lobby
 			CantResign,
+			ResignRequestMessage,
+			NoResignResponseMessage,
 			LiftExplanation,
 			TimeEndGameMessage,
 			ChangeLimitsMessage,
@@ -619,6 +626,7 @@ public abstract class commonCanvas extends exCanvas
 			SelectAGameMessage,
 			"perspective",
 			RESIGN,			// both a move opcode and a menu item
+			OTHER_RESIGN,	// shown in the game log
 			PASS,
 	       	EDIT,
 	    	DONE,
@@ -2348,6 +2356,7 @@ public abstract class commonCanvas extends exCanvas
     		}
     	if(l.gameOverlayEnabled) { drawGameOverlay(gc,p); }
     	if(l.endgameOverlayEnabled) { drawEndgameOverlay(gc,p); }
+    	if(l.resignOverlayEnabled) { drawResignOverlay(gc,p); }
     	
     }
     	finally {
@@ -2603,22 +2612,53 @@ public abstract class commonCanvas extends exCanvas
     	if(GC.handleSquareButton(gc, new Rectangle(ll+inside*2,t+inside*2,w-inside*4,inside), hitPoint, 
     			s.get(YesMessage),
     			bsBlue,Color.lightGray))
-    	{	if(hitPoint.down)
-    		{
-    		PerformAndTransmit(LOSEGAMEONTIME,false,replayMode.Replay);
-    		l.endgameOverlayEnabled = false;
-    		}
+    	{	// acted on at mouse up, in performStandardButtons
+    		hitPoint.hitCode = GameId.EndGameYes;
     	}
     	if(GC.handleSquareButton(gc, new Rectangle(ll+inside*2,t+(int)(inside*3.5),w-inside*4,inside), hitPoint, 
     			s.get(NoMessage),
     			bsBlue,Color.lightGray))
-    	{	if(hitPoint.down)
-    		{	
-    		l.endgameOverlayEnabled = false;
-    		}
+    	{	hitPoint.hitCode = GameId.EndGameNo;
     	}
     	GC.frameRect(gc,Color.black,ir);
     	
+    }
+    /**
+     * confirm a resignation, on our turn or not.  The answer is acted on in ViewerRun:
+     * on our turn, Resign followed by Done; otherwise a request to resign out of turn.
+     */
+    public void drawResignOverlay(Graphics gc,HitPoint p)
+    {	
+    	if(GameOver() || !canUseDone()) { l.resignOverlayEnabled = false; return; }
+    	InternationalStrings s = G.getTranslations();
+    	HitPoint hitPoint = p;
+    	if(hitPoint!=null) { hitPoint.neutralize(); }
+    	int left = G.Left(boardRect);
+    	int top = G.Top(boardRect);
+    	int width = G.Width(boardRect);
+    	int inside = (int)(width*0.05);
+       	int h = inside*6+inside/2;
+    	int ll =left+inside*3;
+    	int t = top+(G.Height(boardRect)-h)/2;
+    	int w = width-inside*6	;
+     	Rectangle ir = new Rectangle(ll,t,w,h);
+    	StockArt.Scrim.getImage().stretchImage(gc, ir);  
+    	GC.setFont(gc,largeBoldFont());
+    	GC.Text(gc,true,ll,t,w,inside*2,Color.black,null,s.get(ConfirmResignMessage));
+    	
+    	if(GC.handleSquareButton(gc, new Rectangle(ll+inside*2,t+inside*2,w-inside*4,inside*3/2), hitPoint, 
+    			s.get(YesMessage),
+    			bsBlue,Color.lightGray))
+    	{	// the click is consumed by the hit code and acted on in performStandardButtons,
+    		// so neither the press nor the release reaches the board under the overlay
+    		hitPoint.hitCode = GameId.ResignYes;
+    	}
+    	if(GC.handleSquareButton(gc, new Rectangle(ll+inside*2,t+(int)(inside*4),w-inside*4,inside*3/	2), hitPoint, 
+    			s.get(NoMessage),
+    			bsBlue,Color.lightGray))
+    	{	hitPoint.hitCode = GameId.ResignNo;
+    	}
+    	GC.frameRect(gc,Color.black,ir);
     }
     /** return the player whose turn it really is.  This is used by the game controller
      * to key sounds and other per player turn actions.  This does not change if the 
@@ -3062,7 +3102,7 @@ public abstract class commonCanvas extends exCanvas
     		if(p!=null) { p.setTimeIsInactive(true); }
     	}
     	saveDisplayBoard();
-        if((hidden.resignAction==null) && canUseDone()) 
+        if((hidden.resignAction==null) && canUseDone() && !isSpectator()) 
         { hidden.resignAction = myFrame.addAction(s.get(RESIGN),deferredEvents);   
           hidden.offerDrawAction = myFrame.addAction(s.get(OFFERDRAW),deferredEvents);     
  	   	}
@@ -3717,6 +3757,20 @@ public abstract class commonCanvas extends exCanvas
     	default: break;
     	case StopAnnotation:
     		annotationMenu.stopAnnotation();
+    		return true;
+    	case ResignYes:
+    		l.resignOverlayEnabled = false;
+    		resignConfirmed = true;		// acted on in ViewerRun
+    		return true;
+    	case ResignNo:
+    		l.resignOverlayEnabled = false;
+    		return true;
+    	case EndGameYes:
+    		PerformAndTransmit(LOSEGAMEONTIME,false,replayMode.Replay);
+    		l.endgameOverlayEnabled = false;
+    		return true;
+    	case EndGameNo:
+    		l.endgameOverlayEnabled = false;
     		return true;
     	case PlaceAnnotation:
     		annotationMenu.saveCurrentAnnotation(hitPoint,getCurrentMove());
@@ -4898,7 +4952,13 @@ public abstract class commonCanvas extends exCanvas
      */
     public boolean canSendAnyTime(commonMove m)
     {
-    	return (m.op==MOVE_PLEASEUNDO);
+    	switch(m.op)
+    	{
+    	case MOVE_PLEASEUNDO:
+    	case MOVE_PLEASERESIGN:
+    	case MOVE_DOITYOURSELF:	return true;
+    	default: return false;
+    	}
     }
     
     public boolean checkForRepetitions(BoardProtocol bd,commonMove m)
@@ -4914,6 +4974,8 @@ public abstract class commonCanvas extends exCanvas
     	{
     	default: break;
     	case MOVE_DONTUNDO:
+    	case MOVE_PLEASERESIGN:
+    	case MOVE_DOITYOURSELF:
     	case MOVE_ALLOWUNDO:	return true;
     	}
     	return false;
@@ -4931,6 +4993,13 @@ public abstract class commonCanvas extends exCanvas
 
     public boolean PerformAndTransmit(commonMove m, boolean transmit,replayMode replay)
     {	//G.print("e "+my+" "+m);
+    	if((m.op==MOVE_PLEASERESIGN)||(m.op==MOVE_DOITYOURSELF))
+      	{	// out of turn resign requests and replies are only messages; they are never
+      		// executed, never become part of the game history, and don't disturb review
+      		if(transmit) { addEvent(m.moveString(),true); }
+      		else { receiveResignMessage(m); }
+      		return(true);
+      	}
     	if(transmit && !canSendAnyTime(m) && G.debug())
     	{ G.Assert(reviewOnly || mutable_game_record || !reviewMode(),
     			"can't send moves during in-game review: %s",m); 
@@ -5154,6 +5223,8 @@ public abstract class commonCanvas extends exCanvas
     	case MOVE_PLEASEUNDO:
     	case MOVE_DONTUNDO:
     	case MOVE_ALLOWUNDO:
+    	case MOVE_PLEASERESIGN:
+    	case MOVE_DOITYOURSELF:
     		// these always get filtered out
     		m = null;
     		size = -1;
@@ -6468,6 +6539,17 @@ public abstract class commonCanvas extends exCanvas
     	// can be called with st==null to only parse existing deferred
     	// messages.
     	//
+    	if((str!=null) 
+    			&& !mutable_game_record 
+    			&& !reviewOnly
+    			&& !isSpectator()
+    			&& reviewMode()
+    			&& isRequestEvent(str))
+    	{	// undo and resign requests and replies apply to the live position.  Leave
+    		// review mode, then queue the message as usual, so it and any moves that
+    		// arrived while reviewing are processed in the normal way.
+    		scrollFarForward();
+    	}
     	if(str!=null)
     		{l.deferredMessages.addElement(new DeferredMessage(player,str,channel));		// add to the list
     		}
@@ -7777,6 +7859,8 @@ public abstract class commonCanvas extends exCanvas
     	runRemoteViewer();
     	loadUrlNow();
     	l.runHiddenWindows();	// feed mouse events from hidden windows
+    	if(resignConfirmed) { confirmResign(); }
+    	if(resignRequestReceived || (resignRequest!=OutOfTurnResign.None)) { handleOutOfTurnResign(); }
     	if(gameLog.doRepeat()) { repaint(20); }
     	for (int i = 0; i < players.length; i++)
         {   commonPlayer p = players[i];
@@ -7807,8 +7891,9 @@ public abstract class commonCanvas extends exCanvas
 	        	startRobotTurn(who);
 	        	}
 	       commonMove m = who.getRobotMove();
-	       // this is where offline robot moves are made
-	       if(m!=null) 
+	       // this is where offline robot moves are made.  The game may have ended
+	       // while the robot was thinking, for example by resignation
+	       if(m!=null && !GameOver()) 
 	       		{  
 	    	    try { PerformAndTransmit(m); }
 	    	    catch (Error e)
@@ -7896,9 +7981,13 @@ public abstract class commonCanvas extends exCanvas
     	}
     	else
     	{ 
-    	if (ourActiveMove())
-        {
-            PerformAndTransmit(RESIGN);
+    	// resignation always applies to the live position, so leave review mode first.
+    	// This also redraws the live board under the confirmation overlay.
+    	if(reviewMode()) { scrollFarForward(); }
+    	if (ourActiveMove() || canResignOutOfTurn())
+        {	// confirm first; the answer is acted on by confirmResign
+            l.resignOverlayEnabled = true;
+            repaint();
         }
         else if(theChat!=null)
         {
@@ -7907,6 +7996,171 @@ public abstract class commonCanvas extends exCanvas
         }
     	}
     }    
+    
+    //
+    // resign when it's not your turn.  Like an undo request, the player not on move only
+    // sends a request; the player on move executes the actual move, so there is still only
+    // one writer of the game record.  The answer is always yes: OtherResign, which ends the
+    // game with the player on move as the winner.  If the request arrives after the player
+    // on move has finished his move, the reply is DoItYourself, which arrives after the
+    // move that ended his turn, so the requester can then resign normally.
+    //
+    enum OutOfTurnResign { None, Requested, DoItYourself };
+    private OutOfTurnResign resignRequest = OutOfTurnResign.None;	// state of our own request
+    private long resignRequestTime = 0;
+    private boolean resignRequestReceived = false;		// our opponent asked to resign
+    private boolean resignConfirmed = false;			// we said yes in the resign dialog
+    
+    /** act on a confirmed resignation: on our turn, resign and done; otherwise ask to resign */
+    private void confirmResign()
+    {	resignConfirmed = false;
+    	if(reviewMode()) { scrollFarForward(); }	// in case review was entered while confirming
+    	if(GameOver()) {}
+    	else if(ourActiveMove())
+    	{	PerformAndTransmit(RESIGN);
+    		if(getBoard().DoneState()) { PerformAndTransmit(DONE); }
+    	}
+    	else if(canResignOutOfTurn())
+    	{	requestOutOfTurnResign();
+    	}
+    	else { postResignMessage(CantResign); }
+    }
+    private static final int ResignReplyTimeout = 30000;	// give up waiting for a reply
+    
+    /**
+     * return true if the player not on move is allowed to resign.  This is canResign, further
+     * restricted to games with ordinary turns.  Each game implements it by treating
+     * MOVE_OTHERRESIGN in the board's Execute as a win for the player on move, as for
+     * MOVE_GAMEOVERONTIME. Override to return false for games that don't.  Spectators never
+     * get here, because they have no resign action.
+     * @return true if out of turn resignation is allowed
+     */
+    public boolean canResignOutOfTurn()
+    {
+    	return bridge.Config.OUT_OF_TURN_RESIGN
+    			&& canResign()
+    			&& !simultaneousTurnsAllowed();
+    }
+    /** true if the board says it is our move, regardless of review mode */
+    private boolean isOurTurn()
+    {	commonPlayer ap = getActivePlayer();
+    	commonPlayer who = viewerWhoseTurn();
+    	return (ap!=null) && (who!=null) && (who.boardIndex==ap.boardIndex);
+    }
+    private void postResignMessage(String msg)
+    {
+    	if(theChat!=null) { theChat.postMessage(ChatInterface.GAMECHANNEL, null,null,ChatInterface.KEYWORD_CHAT, s.get(msg)); }
+    }
+    private void requestOutOfTurnResign()
+    {
+    	if(isRobotTurn())
+    	{	// the robot runs here, so there's nobody to ask
+    		stopRobots();
+    		PerformAndTransmit(OTHER_RESIGN);
+    	}
+    	else if(isTurnBasedGame())
+    	{	// turn based games don't wait for a reply.  The resign is saved with the
+    		// sequence number we started with, so it fails if the opponent moved meanwhile.
+    		PerformAndTransmit(OTHER_RESIGN);
+    	}
+    	else if(resignRequest==OutOfTurnResign.None)
+    	{
+    		resignRequest = OutOfTurnResign.Requested;
+    		resignRequestTime = G.Date();
+    		PerformAndTransmit(RESIGN_REQUEST);
+    		postResignMessage(ResignRequestMessage);
+    	}
+    }
+    /** called while executing a message from another player; only note what to do */
+    private void receiveResignMessage(commonMove m)
+    {
+    	switch(m.op)
+    	{
+    	case MOVE_PLEASERESIGN:
+    		// answering sends new opcodes too, so only if they are enabled
+    		if(!reviewOnly && !isSpectator()) { resignRequestReceived = true; }
+    		break;
+    	case MOVE_DOITYOURSELF:
+    		if(resignRequest==OutOfTurnResign.Requested) { resignRequest = OutOfTurnResign.DoItYourself; }
+    		break;
+    	default: break;
+    	}
+    }
+    /**
+     * act on out of turn resign requests and replies.  This is called from ViewerRun,
+     * not while executing the message, so the responses are ordinary moves.
+     */
+    private void handleOutOfTurnResign()
+    {	
+    	if(resignRequestReceived)
+    	{	// decide on the live position, including any moves that arrived while reviewing
+    		if(!goLive()) { return; }	// try again next time
+    		resignRequestReceived = false;
+    		if(!GameOver())
+    		{
+    		if(isOurTurn())
+    		{	// we're on move, the answer is always yes. Discard our unfinished move first.
+    			if(allowPartialUndo()) { PerformAndTransmit(RESET); }
+    			PerformAndTransmit(OTHER_RESIGN);
+    		}
+    		else 
+    		{	// our move is already done, the requester can resign himself
+    			PerformAndTransmit(RESIGN_YOURSELF);
+    		}}
+    	}
+    	switch(resignRequest)
+    	{
+    	default:
+    	case None: break;
+    	case Requested:
+    		if(GameOver()) { resignRequest = OutOfTurnResign.None; }
+    		else if(G.Date()-resignRequestTime > ResignReplyTimeout)
+    		{	resignRequest = OutOfTurnResign.None;
+    			postResignMessage(NoResignResponseMessage);
+    		}
+    		break;
+    	case DoItYourself:
+    		// the move that ended his turn arrived before the reply; make sure it has been played
+    		if(!goLive()) { break; }	// try again next time
+    		if(GameOver()) { resignRequest = OutOfTurnResign.None; }
+    		else if(isOurTurn())
+    		{	resignRequest = OutOfTurnResign.None;
+    			PerformAndTransmit(RESIGN);
+    			if(getBoard().DoneState()) { PerformAndTransmit(DONE); }
+    		}
+    		else
+    		{	// the move that crossed our request didn't end his turn; ask again
+    			resignRequest = OutOfTurnResign.Requested;
+    			resignRequestTime = G.Date();
+    			PerformAndTransmit(RESIGN_REQUEST);
+    		}
+    		break;
+    	}
+    }
+    /**
+     * leave review mode and play any moves that were deferred while reviewing.
+     * @return true if the position is now live with nothing waiting
+     */
+    private boolean goLive()
+    {	if(reviewMode()) { scrollFarForward(); }
+    	if(hasDeferredMessages()) { l.handleDeferredMessages(); }
+    	return !reviewMode() && !hasDeferredMessages();
+    }
+    private boolean hasToken(String ev,String... tokens)
+    {	Tokenizer tok = new Tokenizer(ev);
+    	while(tok.hasMoreTokens())
+    	{	String t = tok.nextToken();
+    		for(String k : tokens) { if(k.equals(t)) { return true; } }
+    	}
+    	return false;
+    }
+    /**
+     * true if the event is a request or reply from a player who may not be on move,
+     * rather than a move.  These don't cause the game record to be sent.
+     */
+    public boolean isRequestEvent(String ev)
+    {	return hasToken(ev,UNDO_REQUEST,RESIGN_REQUEST,RESIGN_YOURSELF);
+    }
     public boolean doOfferDraw()
     {	
     	if(OurMove()

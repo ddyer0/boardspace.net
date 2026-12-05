@@ -9015,6 +9015,7 @@ public int getMaxRevisionLevel() { return(REVISION); }
 			win[whoseTurn^1] = true;
 			setState(ViticultureState.Gameover);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
         	
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;

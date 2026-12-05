@@ -2384,6 +2384,7 @@ public class BlackDeathBoard extends RBoard<BlackDeathCell> implements BoardProt
 			setState(BlackDeathState.Gameover);
 			break;
 
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(BlackDeathState.Gameover);

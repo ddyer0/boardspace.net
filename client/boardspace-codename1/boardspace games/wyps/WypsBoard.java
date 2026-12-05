@@ -1921,6 +1921,7 @@ class WypsBoard extends hexBoard<WypsCell> implements BoardProtocol,WypsConstant
 			win[whoseTurn^1] = true;
 			setState(WypsState.Gameover);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(WypsState.Gameover);
@@ -2369,4 +2370,4 @@ public int checkDictionaryWords(DictionaryHash subDictionary,WypsCell rack[],lon
  		G.Advise(nmapped==used,"map not complete");
  		}
 
-}
+}

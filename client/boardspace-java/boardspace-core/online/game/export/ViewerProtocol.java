@@ -215,6 +215,8 @@ public interface ViewerProtocol extends ViewGameProtocol
 	 * @return
 	 */
 	public RecordingStrategy gameRecordingMode();
+	/** true if the event is a request or reply that is not a move, such as an out of turn resign request */
+	public boolean isRequestEvent(String ev);
 	public void resetBounds();
 	public void setSeeChat(boolean b);
 	

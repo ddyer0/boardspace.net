@@ -1,0 +1,30 @@
+<html>
+<title>Hive Offline Viewer</title>
+<!-  src="https://cjrtnc.leaningtech.com/LATEST.txt">
+<head> 
+  <script src="https://cjrtnc.leaningtech.com/3_20231106_268/cj3loader.js">
+  </script>
+  <script src="js/socket.js"></script>
+
+<script src="/js/site.js"> </script>
+</head>
+<body background="/images/background-image.jpg">
+Experimental! cheerpj3 (localhost) Please report problems.
+<meta charset="utf-8">
+ <script>
+      async function myInit() {
+      await cheerpjInit();
+      cheerpjCreateDisplay(1000, 950);
+      cheerpjRunMain("util.JWSApplication", "/app/java/jws/OnlineLobby.jar",
+			"servername","local.boardspace.net",
+			"gameservername","localhost",
+                        "gameboard","true",
+			"framewidth","700",
+			); 
+      }
+      myInit();
+  </script>
+
+</body>
+
+</html>

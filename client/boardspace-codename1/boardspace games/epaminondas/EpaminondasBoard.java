@@ -951,6 +951,7 @@ class EpaminondasBoard
 			win[whoseTurn^1] = true;
 			setState(EpaminondasState.Gameover);
 			break;
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(EpaminondasState.Gameover);

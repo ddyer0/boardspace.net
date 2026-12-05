@@ -761,6 +761,7 @@ void doSwap(replayMode replay)
 	    	   setState(SquaresState.Gameover);
 			break;
 
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(SquaresState.Gameover);

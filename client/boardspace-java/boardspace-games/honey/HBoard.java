@@ -444,6 +444,7 @@ class HBoard extends hexBoard<HoneyCell> implements BoardProtocol,HoneyConstants
 	    	   win[whoseTurn^1] = true;
 	    	   setState(HoneyState.Gameover);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(HoneyState.Gameover);

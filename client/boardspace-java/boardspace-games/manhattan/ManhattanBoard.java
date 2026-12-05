@@ -2538,6 +2538,7 @@ class ManhattanBoard extends RBoard<ManhattanCell>	// for a square grid board, t
 	    	   setState(ManhattanState.Gameover);
 			break;
 
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(ManhattanState.Gameover);

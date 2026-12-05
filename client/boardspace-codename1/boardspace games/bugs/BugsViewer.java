@@ -2598,5 +2598,8 @@ public class BugsViewer extends CCanvas<BugsCell,BugsBoard> implements BugsConst
 		
 	}
     
+
+    /** no out of turn resign: players resign individually, in any turn */
+    public boolean canResignOutOfTurn() { return false; }
 }
 

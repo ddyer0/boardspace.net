@@ -2043,6 +2043,7 @@ public variation gamevariation = variation.hive;
 		case MOVE_LOSEGAMEONTIME:
 			setGameOver(false,true);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			setGameOver(true,false);
 			break;
@@ -2619,4 +2620,4 @@ int smallHexDist(char x1c, int y1, char x2c, int y2) {
  	}
 
  
-}
+}

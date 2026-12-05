@@ -99,6 +99,7 @@ public class Frame extends Container
 	public void dispose() 
 	{	super.dispose();
 		MasterPanel master = MasterForm.getMasterPanel();
+		setVisible(false);
 		master.remove(this);
 	}
 	public void remove()

@@ -611,6 +611,7 @@ class TicTacNineBoard extends rectBoard<TicTacNineCell> implements BoardProtocol
 		case MOVE_LOSEGAMEONTIME:
 			setGameOver(false,true);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(TictacnineState.GAMEOVER_STATE);

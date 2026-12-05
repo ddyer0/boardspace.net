@@ -2589,6 +2589,7 @@ public class YspahanBoard extends BaseBoard implements BoardProtocol,YspahanCons
 			setState(ystate.GAMEOVER_STATE);
 			break;
 			
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(ystate.GAMEOVER_STATE);

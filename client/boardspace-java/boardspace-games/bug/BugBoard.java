@@ -962,6 +962,7 @@ class BugBoard
 	    	   win[whoseTurn^1] = true;
 	    	   setState(BugState.Gameover);
 			break;
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(BugState.Gameover);

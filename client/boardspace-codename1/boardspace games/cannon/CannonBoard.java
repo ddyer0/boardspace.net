@@ -901,6 +901,7 @@ class CannonBoard extends rectBoard<CannonCell> implements BoardProtocol,CannonC
 		case MOVE_LOSEGAMEONTIME:
 			setGameOver(false,true);
 			break;
+        case MOVE_OTHERRESIGN:	// the player not on move resigned
         case MOVE_GAMEOVERONTIME:
         	setGameOver(true,false);
         	break;

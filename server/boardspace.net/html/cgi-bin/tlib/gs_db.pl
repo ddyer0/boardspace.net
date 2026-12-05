@@ -37,8 +37,7 @@ sub showForm()
 	__d("Details:\n");
 	foreach $par (@pars)
 	{	my $val = param($par);
-		if($par eq 'password') { $val = '<xxxx>'; }
-		if($par eq 'password2') { $val = '<xxxx>'; }
+		if($par =~ /passw/i) { $val = '<xxxx>'; }
 		__d("$par\t$val");
 	}
 }
@@ -50,7 +49,7 @@ sub printForm()
 	print "Details:<br>\n";
 	foreach $par (@pars)
 	{	my $val = param($par);
-		if($par eq 'password') { $val = '<xxxx>'; }
+		if($par =~ /passw/i) { $val = '<xxxx>'; }
 		print "$par\t$val<br>\n";
 	}
 }

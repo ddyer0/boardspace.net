@@ -874,6 +874,7 @@ class MicropulBoard extends squareBoard<MicropulCell> implements BoardProtocol,M
 	    	   win[whoseTurn^1] = true;
 	     	   setState(MicropulState.GAMEOVER_STATE);
 			break;
+        case MOVE_OTHERRESIGN:	// the player not on move resigned
         case MOVE_GAMEOVERONTIME:
      	   win[whoseTurn] = true;
      	   setState(MicropulState.GAMEOVER_STATE);

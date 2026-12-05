@@ -4423,6 +4423,7 @@ public class ContainerBoard extends RBoard<ContainerCell> implements BoardProtoc
             
        case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
+        case MOVE_OTHERRESIGN:	// the player not on move resigned
 			setState(ContainerState.GAMEOVER_STATE);
 			break;
         default:
@@ -6454,4 +6455,4 @@ public int cellToY(ContainerCell c) {
 }
 
 
-}
+}

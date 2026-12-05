@@ -973,6 +973,7 @@ class ModxBoard extends rectBoard<ModxCell> implements BoardProtocol,ModxConstan
 			setGameOver(false,true);
 			break;
 
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			setGameOver(true,false);
 			break;

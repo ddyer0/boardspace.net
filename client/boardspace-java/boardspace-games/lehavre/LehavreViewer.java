@@ -756,6 +756,7 @@ public class LehavreViewer extends exCanvas implements OnlineConstants,ViewerPro
 	public boolean simultaneousTurnsAllowed() {
 		return false;
 	}
+	public boolean isRequestEvent(String ev) { return false; }
 	public RecordingStrategy gameRecordingMode() {
 		return RecordingStrategy.All;
 	}

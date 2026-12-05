@@ -853,6 +853,7 @@ class Warp6Board extends squareBoard<Warp6Cell> implements BoardProtocol,Warp6Co
 		case MOVE_LOSEGAMEONTIME:
 			setGameOver(false,true);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			setGameOver(true,false);
 			break;

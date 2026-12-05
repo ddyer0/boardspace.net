@@ -157,7 +157,7 @@ public class BugMovespec
     }
 
     private Text icon(commonCanvas v,Object... msg)
-    {	double chipScale[] = {1.6,1,0.2,-0.2};
+    {	double chipScale[] = {1.0,1.5,0.2,-0.35};
     	Text m = TextChunk.create(G.concat(msg));
     	Bug c = critter;
     	while(c!=null)

@@ -57,7 +57,9 @@ class HoneyBoard extends BaseBoard implements BoardProtocol
     
     long drawTimer = -1;
     int lastActivePlayer  = -1;
-
+    public void SetDrawState()
+    {	// for this game, the digest isn't an indicator of anything and draw by repetition isn't a thing.
+    }
     public int scoreForPlayer(int idx)
     {
     	return(getPlayerBoard(idx).score());

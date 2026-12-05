@@ -796,6 +796,7 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
 			setGameOver(false,true);
 			break;
 
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			setGameOver(true,false);
 			break;

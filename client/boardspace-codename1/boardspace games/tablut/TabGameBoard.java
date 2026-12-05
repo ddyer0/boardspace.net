@@ -982,6 +982,7 @@ void doSwap()
 			win[whoseTurn^1] = true;
 			setState(TablutState.GAMEOVER_STATE);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(TablutState.GAMEOVER_STATE);

@@ -994,6 +994,7 @@ class MogulBoard extends trackBoard<MogulCell> implements BoardProtocol,MogulCon
 	     	   win[whoseTurn^1] = true;
 	     	   setState(MogulState.Gameover);
 			break;
+        case MOVE_OTHERRESIGN:	// the player not on move resigned
         case MOVE_GAMEOVERONTIME:
 	     	   win[whoseTurn] = true;
 	     	   setState(MogulState.Gameover);

@@ -1182,6 +1182,7 @@ class SingleBoard extends infiniteSquareBoard<SprintCell> implements BoardProtoc
 	    	   setState(SprintState.Gameover);
 			break;
 
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(SprintState.Gameover);

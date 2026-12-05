@@ -763,6 +763,7 @@ class CircleBoard
 	    	   setState(CircleState.Gameover);
 			break;
 
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(CircleState.Gameover);

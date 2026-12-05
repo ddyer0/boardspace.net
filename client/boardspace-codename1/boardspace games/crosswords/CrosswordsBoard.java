@@ -2007,6 +2007,7 @@ class CrosswordsBoard extends rectBoard<CrosswordsCell> implements BoardProtocol
 	    	win[whoseTurn^1] = true;
 	    	setState(CrosswordsState.Gameover);
 			break;
+       case MOVE_OTHERRESIGN:	// the player not on move resigned
        case MOVE_GAMEOVERONTIME:
     	   win[whoseTurn] = true;
     	   setState(CrosswordsState.Gameover);

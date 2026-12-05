@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breakthrough development log</title>
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; max-width: 860px; margin: 2em auto; padding: 0 1em; color: #222; line-height: 1.5; }
+  h1 { border-bottom: 2px solid #444; padding-bottom: .2em; }
+  h2 { margin-top: 1.8em; color: #333; border-bottom: 1px solid #ccc; }
+  .msg { margin: 1em 0; padding: .8em 1em; border-radius: 6px; }
+  .user { background: #eef4ff; border-left: 4px solid #4a74c9; }
+  .claude { background: #f6f6f0; border-left: 4px solid #8a8a5c; }
+  .who { font-weight: bold; font-size: .85em; text-transform: uppercase; letter-spacing: .05em; color: #555; }
+  code, pre { font-family: Consolas, Menlo, monospace; font-size: .9em; }
+  pre { background: #272822; color: #f8f8f2; padding: .8em; overflow-x: auto; border-radius: 4px; }
+  table { border-collapse: collapse; margin: .5em 0; }
+  td, th { border: 1px solid #bbb; padding: .3em .6em; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  .meta { color: #666; font-size: .9em; }
+</style>
+</head>
+<body>
+
+<h1>Breakthrough for Boardspace: development log</h1>
+<p class="meta">Session of 18 November 2026. Source tree: <code>G:\share\projects\boardspace-java</code></p>
+
+<h2>Conversation</h2>
+
+<div class="msg user"><div class="who">Dave</div>
+Using the chess implementation as a template, make a new game implementation for
+<a href="https://boardgamegeek.com/boardgame/3825/breakthrough">https://boardgamegeek.com/boardgame/3825/breakthrough</a>
+</div>
+
+<div class="msg claude"><div class="who">Claude</div>
+Looked for the Boardspace source tree and asked where it lives.
+</div>
+
+<div class="msg user"><div class="who">Dave</div>
+<code>G:\share\projects\boardspace-java\boardspace-games\chess</code>
+</div>
+
+<div class="msg claude"><div class="who">Claude</div>
+<p>Got access to <code>boardspace-java</code> and read the chess package (<code>ChessConstants</code>, <code>Cell</code>, <code>Chip</code>, <code>Movespec</code>, <code>Board</code> (3,266 lines), <code>Play</code>, <code>Viewer</code>) and <code>common/GameInfo.java</code>.</p>
+<p>Checked the rules against several sources (BGG wouldn't load):</p>
+<ul>
+<li>8x8 board (originally 7x7). Each side starts with two full rows.</li>
+<li>A piece steps one square straight forward or diagonally forward to an empty square.</li>
+<li>Captures are only diagonally forward, and never mandatory.</li>
+<li>You win by reaching the opponent's home row. Capturing every enemy piece also wins.</li>
+<li>Draws are impossible: all movement is forward, and the most advanced piece always has a diagonal move.</li>
+</ul>
+<p>To compile against your current core (the GitHub copy is behind: no <code>PrivateIndex</code>, <code>QRStack</code>, <code>Sthread</code>), I made a temporary source snapshot of <code>boardspace-core</code>. I built <code>jzlib</code>, <code>bsh</code> and <code>joi</code> from the GitHub <code>client/eclipse</code> tree. The unmodified chess package compiled cleanly against it first, to confirm the setup.</p>
+</div>
+
+<div class="msg user"><div class="who">Dave</div>?</div>
+
+<div class="msg claude"><div class="who">Claude</div>
+<p>Breakthrough is done and in your tree. Everything compiles cleanly against your local <code>boardspace-core</code>, but I haven't run it in the real UI.</p>
+<p>Details below.</p>
+</div>
+
+<div class="msg user"><div class="who">Dave</div>save this conversation to a breakthrough-development.html</div>
+
+<h2>Files written</h2>
+<table>
+<tr><th>File</th><th>Notes</th></tr>
+<tr><td><code>boardspace-games/breakthrough/BreakthroughConstants.java</code></td><td>Variations <code>breakthrough</code> (8x8) and <code>breakthrough-7</code> (7x7). States: Puzzle, Resign, Gameover, Confirm, Play. No draw states.</td></tr>
+<tr><td><code>BreakthroughCell.java</code></td><td>Like ChessCell: a tile at the bottom of the stack, and <code>topChip()</code> hides it. Keeps the placement history for the number menu.</td></tr>
+<tr><td><code>BreakthroughChip.java</code></td><td>White and black pawns, light and dark tiles, background tiles. Rotates for face-to-face seating.</td></tr>
+<tr><td><code>BreakthroughMovespec.java</code></td><td>Moves: <code>Pick</code>, <code>Pickb</code>, <code>Drop</code>, <code>Dropb</code>, <code>Move</code>. Records whether a move captured (for "x" in the log and for robot unmake).</td></tr>
+<tr><td><code>BreakthroughBoard.java</code></td><td>Rules, win detection, undo/undrop, getTargets driven by the move generator, and RobotExecute/UnExecute. Also the evaluator: material, quadratic advancement, home-row guards, protected and attacked pieces.</td></tr>
+<tr><td><code>BreakthroughPlay.java</code></td><td>Alpha-beta search with progressive deepening. Weakbot depth 4, Dumbot depth 6, Smartbot depth 8 (coded, not exposed). Scores a large penalty when the opponent is to move with a piece one step from the goal.</td></tr>
+<tr><td><code>BreakthroughViewer.java</code></td><td>Chess viewer without the draw, promotion, castling, banner and repetition UI. Captured pieces can be picked and dropped in puzzle mode.</td></tr>
+<tr><td><code>breakthrough/images/*.jpg</code></td><td>The chess pawn images and masks, copied.</td></tr>
+<tr><td><code>boardspace-core/common/GameInfo.java</code></td><td>New registration block (below).</td></tr>
+</table>
+
+<h2>GameInfo addition</h2>
+<pre>{ // Breakthrough by Dan Troyka.  Directory 135 and "BT" must be added to the variation table
+  double btBot[] = {0.5,0.05};
+  put(new GameInfo(790,ES.test,135,"BT",ManeuverGames,"Breakthrough","Breakthrough",OneBotPlus,
+        btBot,"breakthrough.BreakthroughViewer","/breakthrough/english/rules.html","about_breakthrough.html",
+        null,false, WhiteOverBlack));
+  put(new GameInfo(791,ES.test,135,"BT",ManeuverGames,"Breakthrough","Breakthrough-7",OneBotPlus,
+        btBot,"breakthrough.BreakthroughViewer","/breakthrough/english/rules.html","about_breakthrough.html",
+        null,false, WhiteOverBlack));
+}</pre>
+
+<h2>Verification</h2>
+<ul>
+<li><code>javac</code> with no errors against the local <code>boardspace-core</code> snapshot.</li>
+<li>1,000 random games (500 per board size), played two ways:
+  <ul>
+  <li>whole <code>Move</code> commands</li>
+  <li><code>Pickb</code>/<code>Dropb</code>, including undrop and redrop</li>
+  </ul>
+  On every move, all robot make/unmake pairs (two plies deep) restored the digest exactly, and <code>sameboard</code> held on clones. Every game ended with exactly one winner.
+  <ul>
+  <li>8x8: White and Black wins 252/248, average 64 moves</li>
+  <li>7x7: 242/258, average 43 moves</li>
+  </ul></li>
+<li>Headless robot games, Dumbot against Weakbot: Dumbot won with either colour and with the colour map swapped.</li>
+<li>Smartbot against Dumbot: Smartbot lost 3 of 4 short games, so only Dumbot and Weakbot are registered (OneBotPlus, as for chess).</li>
+<li>Not yet run in the real UI.</li>
+</ul>
+
+<h2>Still to do</h2>
+<ul>
+<li>Add directory 135 and short ID "BT" to the database variation table, after checking they're free. Note that 133 (Amazons and Gomoku-15) and 134 (Horde and Pente-15) are already used twice.</li>
+<li>Write the server pages <code>/breakthrough/english/rules.html</code> and <code>about_breakthrough.html</code>.</li>
+<li>Add a CN1 NamedClasses entry for <code>breakthrough.BreakthroughViewer</code>.</li>
+<li>Refresh Eclipse and add the files to CVS.</li>
+<li>Optional: tune the evaluator so Smartbot is clearly stronger before exposing it.</li>
+</ul>
+
+<h2>Housekeeping</h2>
+<p>The temporary <code>_claude_core_snapshot.tgz</code> in <code>boardspace-java</code> was deleted after the build, with your approval. Nothing else was removed.</p>
+
+</body>
+</html>

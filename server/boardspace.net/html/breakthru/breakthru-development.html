@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breakthru as a Tablut variation: development log</title>
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; max-width: 860px; margin: 2em auto; padding: 0 1em; color: #222; line-height: 1.5; }
+  h1 { border-bottom: 2px solid #444; padding-bottom: .2em; }
+  h2 { margin-top: 1.8em; color: #333; border-bottom: 1px solid #ccc; }
+  .msg { margin: 1em 0; padding: .8em 1em; border-radius: 6px; }
+  .user { background: #eef4ff; border-left: 4px solid #4a74c9; }
+  .claude { background: #f6f6f0; border-left: 4px solid #8a8a5c; }
+  .who { font-weight: bold; font-size: .85em; text-transform: uppercase; letter-spacing: .05em; color: #555; }
+  code, pre { font-family: Consolas, Menlo, monospace; font-size: .9em; }
+  pre { background: #272822; color: #f8f8f2; padding: .8em; overflow-x: auto; border-radius: 4px; }
+  table { border-collapse: collapse; margin: .5em 0; }
+  td, th { border: 1px solid #bbb; padding: .3em .6em; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  .meta { color: #666; font-size: .9em; }
+</style>
+</head>
+<body>
+
+<h1>Breakthru as a Tablut variation: development log</h1>
+<p class="meta">Session of 18 November 2026. Source tree: <code>G:\share\projects\boardspace-java</code></p>
+
+<h2>Conversation</h2>
+
+<div class="msg user"><div class="who">Dave</div>
+Based on the hnetafl implementation, add <a href="https://boardgamegeek.com/boardgame/335/breakthru">https://boardgamegeek.com/boardgame/335/breakthru</a> as a variation. The variation should skip the initial dialog to set hnetafl options.
+</div>
+
+<div class="msg claude"><div class="who">Claude</div>
+<p>Read the <code>tablut</code> package: <code>TabConstants</code>, <code>TabCell</code>, <code>TabChip</code>, <code>Tabmovespec</code>, <code>TabGameBoard</code>, <code>TabGameViewer</code> and <code>TabPlay</code>. Tablut already has the pieces Breakthru needs: a gold flagship with escorts against a silver fleet, steps where each side rearranges its fleet, and a 7x7 center area on the 11x11 board.</p>
+<p>Checked the rules on Wikipedia and in the 3M rulebook text:</p>
+<ul>
+<li>11x11 board. Gold has a flagship and 12 escorts, silver has 20 ships.</li>
+<li>Gold sets up inside the boldly-ruled center area, with the flagship on the center square. Silver sets up anywhere outside it.</li>
+<li>Gold decides who plays first.</li>
+<li>A turn is two ship moves, one flagship move, or one capture. Ships move like rooks and can't capture by moving.</li>
+<li>Any piece captures by stepping one square diagonally onto an enemy piece, which it replaces.</li>
+<li>Gold wins if the flagship reaches any edge square. Silver wins by capturing the flagship.</li>
+</ul>
+<p>The rules don't say whether one ship can move twice in a turn. I read "two destroyers" as two different ships, and the flagship can't make the second move.</p>
+</div>
+
+<div class="msg claude"><div class="who">Claude</div>
+<p>I added Breakthru to the tablut package as a variation called <code>Breakthru</code>, and it runs without the tablut options. It compiles against your current core, but I haven't run it in the real UI.</p>
+<p>Details below.</p>
+</div>
+
+<div class="msg user"><div class="who">Dave</div>save this section as breakthu-development.html</div>
+
+<h2>What a game looks like</h2>
+<ul>
+<li><b>No options:</b> the four tablut option toggles aren't laid out or drawn, and <code>parseOptions</code> forces fixed values. The flagship wins at any edge square, and the center square is nothing special.</li>
+<li><b>Start position:</b> the flagship is in the center with a ring of 12 gold escorts. The 20 silver ships stand in four lines of five, outside the 7x7 central area. The existing rearrange steps then let gold rearrange inside the center area and silver outside it.</li>
+<li><b>Who moves first:</b> where tablut offers Swap, Breakthru shows a <b>Pass</b> button, which hands the first move to silver.</li>
+<li><b>A turn:</b> two different ships (not the flagship), or one flagship move, or one capture.</li>
+<li><b>Captures:</b> diagonal displacement in any of the four directions, and a capture is the whole turn. Tablut's custodial captures and capture preview are switched off for this variation.</li>
+<li><b>Undo:</b> in the middle of a two-ship move, picking up the first ship again takes back the first half.</li>
+</ul>
+
+<h2>Files changed</h2>
+<table>
+<tr><th>File</th><th>Change</th></tr>
+<tr><td><code>tablut/TabConstants.java</code></td><td>New <code>Breakthru_INIT</code>. New states for the second half of a move (<code>PLAY2_STATE</code>) and for confirming a pass (<code>CONFIRM_PASS_STATE</code>). New descriptions and translation strings.</td></tr>
+<tr><td><code>tablut/Tabmovespec.java</code></td><td><code>prevFirstCol</code>/<code>prevFirstRow</code> record which ship moved first, so the robot can undo moves.</td></tr>
+<tr><td><code>tablut/TabGameBoard.java</code></td><td>Everything is inside <code>if(breakthru)</code> branches:
+<ul>
+<li>the Breakthru setup and fixed options</li>
+<li>the two-ship turn (<code>firstMoved</code>, <code>firstSource</code>, <code>firstState</code>)</li>
+<li>displacement captures, including the flagship (<code>capturedChip</code>, <code>preDropState</code>)</li>
+<li>Pass</li>
+<li>move generation (<code>addBreakthruMoves</code>) and what the mouse can hit</li>
+<li>robot execute and undo</li>
+<li><code>stateDescription()</code></li>
+</ul>
+The extra digest terms are added only for Breakthru, so tablut digests don't change.</td></tr>
+<tr><td><code>tablut/TabGameViewer.java</code></td><td>The option rects are skipped for Breakthru. The Pass button takes the swap button's place, and the state message now comes from the board. While you're dragging a piece, the arrow is now always the down arrow; this also affects tablut.</td></tr>
+<tr><td><code>tablut/TabPlay.java</code></td><td>The evaluator now penalises silver ships sitting diagonally next to the flagship. The penalty is much larger when it's silver's turn to start a move, because the flagship can be captured right away.</td></tr>
+<tr><td><code>common/GameInfo.java</code></td><td>New Breakthru entry in the Tablut block (below).</td></tr>
+</table>
+
+<h2>GameInfo addition</h2>
+<pre>// Breakthru (Alex Randolph, 3M 1965) as a variation of tablut, with fixed options
+put(new GameInfo(735,ES.test,10,"TB",AncientGames,"Tablut","Breakthru",
+        OneBotPlus,
+        new double[]{0.1,0.01},
+        tclass,"/english/about_breakthru.html","about_breakthru.html",
+        null,false, GoldOverSilver));</pre>
+
+<h2>Verification</h2>
+<ul>
+<li>The tablut package compiled with no errors before and after the change, against your current local core.</li>
+<li>300 random Breakthru games, with both colour maps and with gold passing in a third of them. Every game ended with a single winner.
+  <ul>
+  <li>Every robot move was made and unmade two plies deep, and the digest came back exactly. <code>sameboard</code> held.</li>
+  <li>Board undo worked for dropping and re-picking, and for picking up the first ship again; each restored the exact digest.</li>
+  <li>Pass and un-pass worked.</li>
+  </ul></li>
+<li>Robot: in full games, Dumbot beat Weakbot playing either colour.</li>
+<li>Tablut unchanged: a chain of digests over 60 random tablut-7, 9 and 11 games matches the original code exactly. Make/unmake is still exact.</li>
+<li>Not yet run in the real UI.</li>
+</ul>
+
+<h2>Still to do</h2>
+<ul>
+<li>Write the rules and about pages <code>/english/about_breakthru.html</code> and <code>about_breakthru.html</code>.</li>
+<li>Add "Breakthru" to the server's variation table for directory 10.</li>
+<li>Move it from <code>ES.test</code> to <code>ES.game</code> when you're ready.</li>
+</ul>
+
+<h2>Sources</h2>
+<ul>
+<li><a href="https://en.wikipedia.org/wiki/Breakthru_(board_game)">Breakthru (board game), Wikipedia</a></li>
+<li><a href="https://rulespal.com/breakthru/rulebook">Breakthru rulebook text, RulesPal</a></li>
+</ul>
+
+</body>
+</html>

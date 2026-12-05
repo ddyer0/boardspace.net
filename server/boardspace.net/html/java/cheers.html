@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>CheerpJ test</title>
+    <!-- <script src="https://cjrtnc.leaningtech.com/2.3/loader.js"></script> -->
+    <script src="https://cjrtnc.leaningtech.com/3_20230616_142/cj3loader.js"></script>
+  </head>
+  <body>
+  </body>
+  <script>
+      async function myInit() {
+        await cheerpjInit();
+        cheerpjCreateDisplay(1000, 950);
+        cheerpjRunJar("/java/jws/boardspace.jar"); 
+      }
+      myInit();
+  </script>

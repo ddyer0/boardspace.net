@@ -754,6 +754,7 @@ class MajoritiesBoard extends hexBoard<MajoritiesCell> implements BoardProtocol,
 			win[whoseTurn^1] = true;
 			setState(MajoritiesState.Gameover);
 			break;
+		case MOVE_OTHERRESIGN:	// the player not on move resigned
 		case MOVE_GAMEOVERONTIME:
 			win[whoseTurn] = true;
 			setState(MajoritiesState.Gameover);

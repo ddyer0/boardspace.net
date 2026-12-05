@@ -182,6 +182,10 @@ public class TabFrame extends Frame
 		{
 			if(getCloseable()) 
 				{ dispose(); 
+				com.codename1.ui.Component parent = getParent();
+				com.codename1.ui.Component master =MasterForm.getMasterPanel();
+				G.print(parent);
+				G.print(master);
 				}
 		}
 		else if(mp.paperclipButton==source || mp.paperclipSideButton==source)
