@@ -1690,7 +1690,7 @@ public class ContainerViewer extends CCanvas<ContainerCell,ContainerBoard> imple
 		}
             if (vstate != ContainerState.PUZZLE_STATE)
             {
-			handleEditButton(gc,editRect,select,highlight, HighlightColor, rackBackGroundColor);
+			handleEditButton(gc,0,editRect,select, highlight, HighlightColor, rackBackGroundColor);
         }
  
         if (gc != null)

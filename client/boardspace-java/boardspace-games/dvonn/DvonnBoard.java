@@ -51,7 +51,10 @@ import lib.Random;
  */
 
 class DvonnBoard extends hexBoard<DvonnCell> implements BoardProtocol,DvonnConstants
-{	// with some care to use cell.geometry instead of 8 or 6, all the logic
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	// with some care to use cell.geometry instead of 8 or 6, all the logic
 	// for the game works the same.  The 
 	
 	static final int DEFAULT_BOARDSIZE = 5;	// 8x6 board

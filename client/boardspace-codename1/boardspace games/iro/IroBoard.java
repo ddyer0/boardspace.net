@@ -52,7 +52,10 @@ import online.game.*;
 class IroBoard 
 	extends rectBoard<IroCell>	// for a square grid board, this could be rectBoard or squareBoard 
 	implements BoardProtocol,IroConstants
-{	static int REVISION = 100;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 100;			// 100 represents the initial version of the game
 	public int getMaxRevisionLevel() { return(REVISION); }
 	
 	boolean robotBoard = false;				// set to true if this is a copy of the board being used by the robot
@@ -97,7 +100,7 @@ class IroBoard
 	public IroChip getCurrentPlayerChip() { return(playerChip[whoseTurn]); }
     private CellStack[] occupiedCells = { new CellStack(),new CellStack() };
 
-	public void SetDrawState() { setState(IroState.Gameover); };	
+
 	
 	CellStack animationStack = new CellStack();
 

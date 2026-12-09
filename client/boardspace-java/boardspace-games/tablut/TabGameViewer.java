@@ -125,6 +125,7 @@ public class TabGameViewer extends CCanvas<TabCell,TabGameBoard> implements TabC
 	// breakthru, gold chooses who moves first
 	private TextButton passButton = addButton(PASS,GameId.HitPassButton,PassFirstDescription,
 			HighlightColor, rackBackGroundColor);
+
 	// the done button is grayed out when it is not active
 	private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
 			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
@@ -230,7 +231,7 @@ public class TabGameViewer extends CCanvas<TabCell,TabGameBoard> implements TabC
     	layout.placeTheChatAndLog(chatRect, minChatW, chatHeight,minChatW*2,3*chatHeight/2,
     						       logRect, minLogW,  minLogH,  minLogW*3/2, minLogH*3/2);
        	layout.placeTheVcr(this,minLogW,minLogW*3/2);
-       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,b.breakthru ? passButton : swapButton);
+       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,swapButton,b.breakthru ? passButton : null);
       	
        	if(!b.breakthru)
        	{	// breakthru has fixed rules, so no options
@@ -554,24 +555,26 @@ public class TabGameViewer extends CCanvas<TabCell,TabGameBoard> implements TabC
 
        double messageRotation = pl.messageRotation();
        // draw the board control buttons 
-       boolean conf = (state==TablutState.CONFIRM_SWAP_STATE) ;
-		if(gb.breakthru)
+       {
+    	 boolean conf =  (state==TablutState.CONFIRM_PASS_STATE);
+		if(conf
+				|| (state==TablutState.PLAY_OR_SWAP_STATE))
 		{	// breakthru, gold can let silver move first
-			if((state==TablutState.PLAY_OR_SWAP_STATE)||(state==TablutState.CONFIRM_PASS_STATE))
-			{
 			passButton.highlightWhenIsOn = true;
 			passButton.setIsOn(state==TablutState.CONFIRM_PASS_STATE);
+			passButton.setIsOn(conf);
 			passButton.show(gc,messageRotation, buttonSelect);
-			}
-		}
-		else if(conf
+		}}
+		{			
+		boolean conf = (state==TablutState.CONFIRM_SWAP_STATE) ;
+		if(conf
 			|| (state==TablutState.PLAY_OR_SWAP_STATE) 
 			|| (state==TablutState.PUZZLE_STATE))
 		{ // make the "swap" button appear if we're in the co;rrect state
 			swapButton.highlightWhenIsOn = true;
         	swapButton.setIsOn(conf);
         	swapButton.show(gc,messageRotation, buttonSelect);
-		}
+		}}
 
 		if (state != TablutState.PUZZLE_STATE)
         {	// if in any normal "playing" state, there should be a done button

@@ -111,6 +111,7 @@ public class HavannahPlay extends commonRobot<HavannahBoard> implements Runnable
     	cc.useUCTPriors = useUCTPriors;
     	cc.randomizePreventCuts = randomizePreventCuts;
     	cc.movingForPlayer = movingForPlayer; 
+    	cc.board.initRobotValues(cc);
     	return(c);
     }
 
@@ -282,6 +283,7 @@ public void PrepareToMove(int playerIndex)
 	board.copyFrom(GameBoard);
     board.sameboard(GameBoard);	// check that we got a good copy.  Not expensive to do this once per move
     movingForPlayer = GameBoard.getCurrentPlayerChip();
+    board.initRobotValues(this);
 }
 
  public commonMove DoAlphaBetaFullMove()

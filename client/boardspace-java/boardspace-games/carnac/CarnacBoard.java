@@ -34,6 +34,9 @@ import lib.Random;
 
 class CarnacBoard extends squareBoard<CarnacCell> implements BoardProtocol,CarnacConstants
 {
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+
 	static final String[] CARNACGRIDSTYLE = { "1",null, "A" }; // left and bottom numbers
 	static final int N_STARTING_MENHIR = 28;
 

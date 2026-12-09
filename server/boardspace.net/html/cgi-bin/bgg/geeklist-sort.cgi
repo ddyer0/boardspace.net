@@ -12,7 +12,8 @@
 #   POST  https://boardgamegeek.com/login/api/v1  {"credentials":{"username":..,"password":..}}
 #         -> 2xx + session cookies, 400 {"errors":{"message":..}} on bad login
 #   GET   https://boardgamegeek.com/api/accounts/current  (with those cookies) -> {"authToken":..}
-#   GET   https://api.geekdo.com/api/listitems?listid=N&page=P         25 per page
+#   GET   https://api.geekdo.com/api/listitem?listid=N&page=P          25 per page
+#         (BGG renamed geeklists -> geeklist and listitems -> listitem, Dec 2026)
 #   GET   https://api.geekdo.com/api/listitem/ID/reaction?totalonly=1  {"thumbs":N}
 #   PATCH https://api.geekdo.com/api/geeklist/N/listitem  {"data":[{"id":"..."},...]}  -> 204
 #   Authorization: GeekAuth <authToken>
@@ -337,12 +338,12 @@ sub user_label
 sub read_list
 {
     my ($id) = @_;
-    my $meta = get_json("$API/geeklists/$id") or return;
+    my $meta = get_json("$API/geeklist/$id") or return;
     my @items;
     my $total;
     for (my $page = 1; !defined($total) || @items < $total; $page++)
     {
-        my $j = get_json("$API/listitems?listid=$id&page=$page") or return;
+        my $j = get_json("$API/listitem?listid=$id&page=$page") or return;
         $total //= $j->{pagination}{total};
         my $data = $j->{data} || [];
         last unless @$data;

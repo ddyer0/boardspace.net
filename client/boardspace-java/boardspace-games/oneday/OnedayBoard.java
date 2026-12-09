@@ -58,7 +58,10 @@ import online.game.replayMode;
  */
 
 public class OnedayBoard extends RBoard<OnedayCell> implements BoardProtocol,OnedayConstants
-{	public boolean SIMULTANEOUS_PLAY = true;
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	public boolean SIMULTANEOUS_PLAY = true;
 
 	interface OnedayLocation extends Digestable
 	{	public double getX();
@@ -330,7 +333,7 @@ public class OnedayBoard extends RBoard<OnedayCell> implements BoardProtocol,One
    
 
     public CellStack animationStack = new CellStack();
-    public void SetDrawState() { setState(OnedayState.Draw); }
+    
    
     //
     // stuff for robot players to keep track of undos

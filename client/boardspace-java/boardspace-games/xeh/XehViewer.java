@@ -695,7 +695,7 @@ public class XehViewer extends CCanvas<XehCell,XehBoard> implements XehConstants
 			handleDoneButton(gc,doneRect,(gb.DoneState() ? buttonSelect : null), 
 					HighlightColor, rackBackGroundColor);
 			
-			handleEditButton(gc,editRect,buttonSelect, selectPos,HighlightColor, rackBackGroundColor);
+			handleEditButton(gc,0,editRect, buttonSelect,selectPos, HighlightColor, rackBackGroundColor);
         }
 
 		// if the state is Puzzle, present the player names as start buttons.

@@ -250,7 +250,7 @@ public class UniverseViewer extends CCanvas<UniverseCell,UniverseBoard> implemen
     private Rectangle[] playerRacks = addRect("Rack",4);
     private Rectangle[] playerScore = addRect("Score",4);
  
-    private Rectangle resignRect = addRect("resignRect");
+    private Rectangle swapRect = addRect("swapRect");
     private Rectangle rotatorRect = addRect(".rotator");
     private Rectangle rotator2Rect = addRect(".rotator2");
     private Rectangle rotators[] = { rotatorRect,rotator2Rect };
@@ -421,7 +421,7 @@ public class UniverseViewer extends CCanvas<UniverseCell,UniverseBoard> implemen
     			minLogW, minLogH, minLogW*3/2, minLogH*2);
      	
         layout.placeTheVcr(this,minLogW,minLogW*3/2);
-        layout.placeDoneEditRep(buttonW, buttonW*2, doneRect,editRect,resignRect);
+        layout.placeDoneEditRep(buttonW, buttonW*2, doneRect,editRect,swapRect);
       
         if(isNudoku)
         {
@@ -1102,7 +1102,7 @@ public class UniverseViewer extends CCanvas<UniverseCell,UniverseBoard> implemen
             {
             if((vstate==UniverseState.PLAY_OR_SWAP_STATE)||(vstate==UniverseState.CONFIRM_SWAP_STATE))
             {
-            	if (GC.handleRoundButton(gc, messageRotation,resignRect, 
+            	if (GC.handleRoundButton(gc, messageRotation,swapRect, 
                 		select, s.get(SWAP),
                         HighlightColor, (vstate==UniverseState.CONFIRM_SWAP_STATE)?HighlightColor:rackBackGroundColor))
                 {	// always display the done button, but only make it active in
@@ -1110,20 +1110,13 @@ public class UniverseViewer extends CCanvas<UniverseCell,UniverseBoard> implemen
                     select.hitCode = GameId.HitSwapButton;
                 }	
             }
-            if(( (vstate==UniverseState.PASS_STATE) || (vstate==UniverseState.RESIGN_STATE))
-            		&& gb.currentPlayerIsBehind())
-            {
-            	if (GC.handleRoundButton(gc, resignRect, 
-                		(gb.DoneState()? select : null), s.get(RESIGN),
-                        HighlightColor, (vstate==UniverseState.RESIGN_STATE)?HighlightColor:rackBackGroundColor))
-                {	// always display the done button, but only make it active in
-                	// the appropriate states
-                    select.hitCode = GameId.HitResignButton;
-                }
-            }}
+ 
+            }
 			handleEditButton(gc,messageRotation,editRect,select, highlight, HighlightColor, rackBackGroundColor);
         }
-
+		// similar args as handleEditButton
+    	handleResignButton(gc,messageRotation,swapRect,select,HighlightColor, rackBackGroundColor);
+    	
  		drawPlayerStuff(gc,(vstate==UniverseState.PUZZLE_STATE),ourSelect,HighlightColor,rackBackGroundColor);
 
 

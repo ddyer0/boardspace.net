@@ -51,7 +51,10 @@ import online.game.*;
 class MijnlieffBoard 
 	extends rectBoard<MijnlieffCell>	// for a square grid board, this could be rectBoard or squareBoard 
 	implements BoardProtocol,MijnlieffConstants
-{	static int REVISION = 101;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 101;			// 100 represents the initial version of the game
 										// 101 implements the proper opening rule
 	public int getMaxRevisionLevel() { return(REVISION); }
 

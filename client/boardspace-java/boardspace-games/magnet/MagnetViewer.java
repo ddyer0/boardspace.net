@@ -669,7 +669,7 @@ public class MagnetViewer extends CCanvas<MagnetCell,MagnetBoard> implements Mag
  						: GameId.HitDoneButton;
 			}
 			
-			handleEditButton(gc,editRect,buttonSelect,selectPos, HighlightColor, rackBackGroundColor);
+			handleEditButton(gc,0,editRect,buttonSelect, selectPos, HighlightColor, rackBackGroundColor);
         }
 
 		// if the state is Puzzle, present the player names as start buttons.

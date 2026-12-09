@@ -117,14 +117,16 @@ class PrototypeBoard
 			return(false);
 		}
 	
-// this is required even if it is meaningless for this game, but possibly important
-// in other games.  When a draw by repetition is detected, this function is called.
+// one of these is required.  Games that are guaranteed drawless can define 
+// drawLess to return true;   And omit SetDrawState
+// When a draw by repetition is detected, this function is called.
 // the game should have a "draw pending" state and enter it now, pending confirmation
 // by the user clicking on done.   If this mechanism is triggered unexpectedly, it
 // is probably because the move editing in "editHistory" is not removing last-move
 // dithering by the user, or the "Digest()" method is not returning unique results
 // other parts of this mechanism: the Viewer ought to have a "repRect" and call
 // DrawRepRect to warn the user that repetitions have been seen.
+	//public boolean drawLess() { return false; }
 	public void SetDrawState() { setState(PrototypeState.Draw); }	CellStack animationStack = new CellStack();
     private int chips_on_board = 0;			// number of chips currently on the board
  

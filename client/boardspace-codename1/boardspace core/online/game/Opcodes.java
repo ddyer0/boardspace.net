@@ -124,6 +124,7 @@ public interface Opcodes extends UniversalConstants
 		ShowNumbers("Numbers",MOVE_UNKNOWN),
 		PlaceAnnotation("PlaceAnnotation",MOVE_UNKNOWN),
 		StopAnnotation("StopAnnotation",MOVE_UNKNOWN),
+		ResignAsk("Resign",MOVE_UNKNOWN),
 		ResignYes("ResignYes",MOVE_UNKNOWN),		// yes in the resign confirmation overlay
 		ResignNo("ResignNo",MOVE_UNKNOWN),		// no in the resign confirmation overlay
 		EndGameYes("EndGameYes",MOVE_UNKNOWN),	// yes in the turn based endgame overlay

@@ -481,7 +481,7 @@ public class PlateauGameViewer extends commonCanvas implements PlateauConstants
 					HighlightColor, boardBackgroundColor);
 			}
 			
-			handleEditButton(gc,editRect,buttonSelect,selectPos, HighlightColor, boardBackgroundColor);
+			handleEditButton(gc,0,editRect,buttonSelect, selectPos, HighlightColor, boardBackgroundColor);
         }
         
         // draw player card racks on hidden boards.  Draw here first so the animations will target

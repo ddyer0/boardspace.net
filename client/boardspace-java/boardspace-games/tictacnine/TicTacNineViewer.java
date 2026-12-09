@@ -441,7 +441,7 @@ public class TicTacNineViewer extends CCanvas<TicTacNineCell,TicTacNineBoard> im
 			handleDoneButton(gc,doneRect,(gb.DoneState() ? select : null), 
 					HighlightColor, rackBackGroundColor);
 			
-			handleEditButton(gc,editRect,select, highlight, HighlightColor, rackBackGroundColor);
+			handleEditButton(gc,0,editRect, select, highlight, HighlightColor, rackBackGroundColor);
         }
 
  		drawPlayerStuff(gc, (vstate==TictacnineState.PUZZLE_STATE),ourSelect,HighlightColor,rackBackGroundColor);

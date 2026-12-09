@@ -260,7 +260,8 @@ public abstract class commonCanvas extends exCanvas
 	    				commonPlayer activePlayer = (pl==null) 
 	    						? commonPlayer.findPlayerByChannel(spectators,transmitter)
 	    						: pl; 
-	    				if(smoothMouseTracking && activePlayer!=null && ((activePlayer.animating || activePlayer.unseenMouseActivity)))
+	    				if(activePlayer!=null 
+	    						&& ((activePlayer.animating || activePlayer.unseenMouseActivity)))
 	    				{	// put it back until it settles
 	    					deferredMessages.insertElementAt(st,0);
 	    					if(activePlayer.unseenMouseActivity) { repaint(); }
@@ -511,7 +512,8 @@ public abstract class commonCanvas extends exCanvas
 	private static final int FORWARD_NEXT_BRANCH = -4;
 	private static final int BACKWARD_NEXT_BRANCH = -3;
 	private static final int BACKWARD_TO_START = 0;
-
+	private static final String ExplainResignMessage = "You lose the game, your opponent wins";
+	private static final String ExplainNoresignMessage = "Don't quit, continue the game";
 	private static final String MovesComingIn = "Moves are coming in";
 	private static final String ShowSGFMessage = "Show SGF Output";
 	private static final String EmailSGFMessage = "Email Game Record";
@@ -545,6 +547,8 @@ public abstract class commonCanvas extends exCanvas
 			RememberPosition,
 			SelectRobot,
 		    SelectThread,
+		    ExplainResignMessage,
+		    ExplainNoresignMessage,
 		    SelectGame,
 		    RestorePanZoom,
 			VcrClipMessage,
@@ -1990,8 +1994,10 @@ public abstract class commonCanvas extends exCanvas
     {	//
     	// our own mouse will have mouseX and mouseY = -1 so they won't be tracked here.
     	//
-    	if ((p != null) && l.mouseCheckbox.getState())
+    	if (p != null)
     	{ 
+    	if(l.mouseCheckbox.getState())
+    	{
     	long now = G.Date();
     	int mx = p.mouseX;
     	int my = p.mouseY;     	 
@@ -2035,6 +2041,17 @@ public abstract class commonCanvas extends exCanvas
              drawMouseSprite(g,col,xp,yp,standardFontSize());
       	  	}
     	}}
+    	else
+    	{
+    	// don't let the unseen activity persist, since we'll never see it.
+    	// this fixes raccoon's mysterious "can't see move" bug which occurred
+    	// when he turned off mouse tracking.  Combined with "smooth mouse tracking'
+    	// the incoming moves were deferred and never undeferred, waiting forever
+    	// for the mouse activity to be seen.  12/2026
+    	p.unseenMouseActivity = false;	
+    	}
+    	}
+    		
 	}
     
     /** return the position to display "moving" objects in review mode, when
@@ -2645,18 +2662,26 @@ public abstract class commonCanvas extends exCanvas
     	StockArt.Scrim.getImage().stretchImage(gc, ir);  
     	GC.setFont(gc,largeBoldFont());
     	GC.Text(gc,true,ll,t,w,inside*2,Color.black,null,s.get(ConfirmResignMessage));
-    	
-    	if(GC.handleSquareButton(gc, new Rectangle(ll+inside*2,t+inside*2,w-inside*4,inside*3/2), hitPoint, 
+    	{
+    	Rectangle r = new Rectangle(ll+inside*2,t+inside*2,w-inside*4,inside*3/2);
+    	if(GC.handleSquareButton(gc, r, hitPoint, 
     			s.get(YesMessage),
     			bsBlue,Color.lightGray))
     	{	// the click is consumed by the hit code and acted on in performStandardButtons,
     		// so neither the press nor the release reaches the board under the overlay
     		hitPoint.hitCode = GameId.ResignYes;
+    		
     	}
-    	if(GC.handleSquareButton(gc, new Rectangle(ll+inside*2,t+(int)(inside*4),w-inside*4,inside*3/	2), hitPoint, 
+    	HitPoint.setHelpText(hitPoint,r,ExplainResignMessage);
+    	}
+    	{
+    	Rectangle r = new Rectangle(ll+inside*2,t+(int)(inside*4),w-inside*4,inside*3/	2);
+    	if(GC.handleSquareButton(gc, r, hitPoint, 
     			s.get(NoMessage),
     			bsBlue,Color.lightGray))
     	{	hitPoint.hitCode = GameId.ResignNo;
+    	}
+		HitPoint.setHelpText(hitPoint,r,ExplainNoresignMessage);
     	}
     	GC.frameRect(gc,Color.black,ir);
     }
@@ -3561,20 +3586,7 @@ public abstract class commonCanvas extends exCanvas
 	  }
 	  return(false);
   }
-/**
- * draw a standard "edit" button
- * @param gc
- * @param r
- * @param hit
- * @param hitAny
- * @param highlightColor
- * @param backgroundColor
- * @return true if the button is hit
- */
-  public boolean handleEditButton(Graphics gc,Rectangle r,HitPoint hit,HitPoint hitAny,Color highlightColor,Color backgroundColor)
-  {
-	  return handleEditButton(gc,0,r,hit,hitAny,highlightColor,backgroundColor);
-  }
+
   /**
    * @return true if it is ok to undo a current "pick" operation.
    */
@@ -3626,6 +3638,7 @@ public abstract class commonCanvas extends exCanvas
    */
   public boolean allowUndo() 
   {	if( !reviewMode()
+		  && !mutable_game_record
 		  && !simultaneousTurnsAllowed())
   	{	commonMove m = getCurrentMove();
   		BoardProtocol b = getBoard();
@@ -3701,7 +3714,7 @@ public abstract class commonCanvas extends exCanvas
 	  BoardProtocol b = getBoard();
 	  return m.player()==b.whoseTurn();
   }
-  public boolean handleEditButton(Graphics gc,double rotation,Rectangle r,HitPoint p,HitPoint any,Color highlightColor,Color backgroundColor)
+  public void handleEditButton(Graphics gc,double rotation,Rectangle r,HitPoint p,HitPoint any,Color highlightColor,Color backgroundColor)
   {
 	  //StockArt icon = p==null?StockArt.OffLight:StockArt.RedLight;
 	  //return(allowed_to_edit && icon.drawChip(gc,this,r,p,GameId.HitEditButton,s.get(ExplainEdit)));
@@ -3710,7 +3723,7 @@ public abstract class commonCanvas extends exCanvas
 	  	  commonPlayer pl = currentGuiPlayer();
 	  	  if(!isTurnBasedGame() || allowTurnBasedUndo())
 	  	  {
-		  return handleUndoButton(gc,
+		   handleUndoButton(gc,
 				  	G.isApproximatelySquare(r)
 				  		? pl.displayRotation
 				  		:rotation,
@@ -3726,7 +3739,7 @@ public abstract class commonCanvas extends exCanvas
 	  	  }
 	  	  else
 	  	  {
-		  return handlePleaseUndoButton(gc,G.isApproximatelySquare(r) ? pl.displayRotation:rotation,r,any,highlightColor,backgroundColor);		
+		  handlePleaseUndoButton(gc,G.isApproximatelySquare(r) ? pl.displayRotation:rotation,r,any,highlightColor,backgroundColor);		
 	  	  }
 	  }
 	  else if(allowed_to_edit || G.debug())
@@ -3734,12 +3747,28 @@ public abstract class commonCanvas extends exCanvas
 		 	{
 			 p.hitCode = GameId.HitEditButton;
 			 HitPoint.setHelpText(p,r,s.get(ExplainEdit));
-			 return(true);
 		 	}
 		 }
-	  return(false);
   }
-
+  public boolean handleResignButton(Graphics gc,double rotation,Rectangle r,HitPoint any,Color highlightColor,Color backgroundColor)
+  {
+	 if(canResign() 
+			 && !GameOverNow()
+			  && (ourActiveMove()||canResignOutOfTurn()) 
+			  && lossIsInevitable())
+	  {	HitPoint.setHelpText(any,r,s.get(ExplainResignMessage));
+	  	if (GC.handleRoundButton(gc, r, any,s.get(RESIGN),highlightColor, backgroundColor))
+		 	{
+			 any.hitCode = GameId.ResignAsk;
+			 return(true);
+		 	}
+	  }
+	 return false;
+  }
+  public boolean lossIsInevitable()
+  {	BoardProtocol b = getBoard();
+	return b!=null && b.lossIsInevitable((reviewOnly||reviewMode()) ? b.whoseTurn() : getActivePlayer().boardIndex);
+  }
  /**
   * call this from your {@link #StopDragging} method to interpret
   * the standard buttons, such as "done" "edit" "start" "swap"
@@ -3758,7 +3787,10 @@ public abstract class commonCanvas extends exCanvas
     	case StopAnnotation:
     		annotationMenu.stopAnnotation();
     		return true;
-    	case ResignYes:
+    	case ResignAsk:
+    		l.resignOverlayEnabled = !l.resignOverlayEnabled;
+    		return true;
+     	case ResignYes:
     		l.resignOverlayEnabled = false;
     		resignConfirmed = true;		// acted on in ViewerRun
     		return true;
@@ -4962,7 +4994,7 @@ public abstract class commonCanvas extends exCanvas
     }
     
     public boolean checkForRepetitions(BoardProtocol bd,commonMove m)
-    {
+    {	
     	return repeatedPositions.checkForRepetition(bd,m);
     }
     
@@ -6539,7 +6571,7 @@ public abstract class commonCanvas extends exCanvas
     	// can be called with st==null to only parse existing deferred
     	// messages.
     	//
-    	if((str!=null) 
+    	if(((str!=null)||hasDeferredMessages()) 
     			&& !mutable_game_record 
     			&& !reviewOnly
     			&& !isSpectator()
@@ -6922,6 +6954,8 @@ public abstract class commonCanvas extends exCanvas
     	File f = fd.getSelectedFile();
     	l.fileVisits = 0;
     	l.fileProblems = 0;
+    	loserMismatches = 0;
+    	loserMatches=0;
     	StringBuilder problems = new StringBuilder();
     	if(f!=null)
     	{
@@ -6996,6 +7030,12 @@ public abstract class commonCanvas extends exCanvas
 				return(isDirectory || name.endsWith(".sgf"));
 				} 
 			} );
+		if(loserMismatches>0)
+		{
+			problems.append(loserMismatches);
+			problems.append(" inevitable loser mismatches\n");
+		}
+		problems.append("resign suggested "+loserMatches+"\n"	);
     	G.print("summary:\n",problems.toString());
     	G.print(l.fileVisits," files visited ",l.fileProblems, " problems");
 
@@ -7426,6 +7466,38 @@ public abstract class commonCanvas extends exCanvas
    			m = n;
     	};
     }
+    int loserMismatches = 0;
+    int loserMatches = 0;
+    private void checkLoser(sgf_game game)
+    {
+    	BoardProtocol b = getBoard();
+    	if(b.GameOver())
+    	{	int np = b.nPlayers();
+    		for(int i=0;i<np;i++)
+    		{ if(b.WinForPlayer(i))
+    			{ if(b.lossIsInevitable(i)) 
+     				 {	 loserMismatches++;
+    					 G.print("Mismatch for inevitable loss; player ",i," game ",game);
+    				 }
+    				else if(b.lossIsInevitable(-(100+i)))
+         			{	loserMismatches++;
+         				G.print("inevitable loss was rescinded and reversed ",i," ",game);
+         			}
+     			}
+
+    		if(b.lossIsInevitable(i) || b.lossIsInevitable(-(100+i)))
+    			{
+    				loserMatches++;
+    				if(loserMatches==1) { G.print("resign suggested ",game); }
+    			}
+    		//if(b.lossIsInevitable(-(100+i)))
+ 			//{	loserMismatches++;
+ 			//	G.print("inevitable loss was rescinded ",i," ",game);
+ 			//}
+    		
+    		}
+    	}
+    }
     /** replayGame replays a SGF record structure.  This is the normal
      * route for game reviewers get games.  
      */
@@ -7504,6 +7576,8 @@ public abstract class commonCanvas extends exCanvas
             finally
             {
            		if(theError!=null) { throw theError; }
+           		checkLoser(ga);
+           	
                 if (sound)
                 {
                     myFrame.setDoSound(true);
@@ -7967,8 +8041,10 @@ public abstract class commonCanvas extends exCanvas
      * @return
      */
     public boolean canResign()
-    {
-    	return(getBoard().nPlayers()<=2);
+    {	BoardProtocol b = getBoard();
+    	return(b.nPlayers()<=2)
+    			
+    			;
     }
     
     public void doResign()
@@ -7986,7 +8062,7 @@ public abstract class commonCanvas extends exCanvas
     	if(reviewMode()) { scrollFarForward(); }
     	if (ourActiveMove() || canResignOutOfTurn())
         {	// confirm first; the answer is acted on by confirmResign
-            l.resignOverlayEnabled = true;
+            l.resignOverlayEnabled = !l.resignOverlayEnabled	;
             repaint();
         }
         else if(theChat!=null)

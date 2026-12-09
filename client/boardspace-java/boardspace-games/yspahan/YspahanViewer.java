@@ -1003,7 +1003,7 @@ public class YspahanViewer extends CCanvas<YspahanCell,YspahanBoard> implements 
            	// the appropriate states
                select.hitCode = GameId.HitDoneButton;
            }
-            handleEditButton(gc,editRect,select, highlight, HighlightColor, rackBackGroundColor);
+            handleEditButton(gc,0,editRect, select, highlight, HighlightColor, rackBackGroundColor);
 		
        }
 

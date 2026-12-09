@@ -460,6 +460,7 @@ static  {
 	Color WhiteOverBlack[] = { Color.white,Color.black};
 	Color BlackOverWhite[] = { Color.black,Color.white};
 	Color GoldOverSilver[] = { gold,silver };
+	Color SilverOverGold[] = { silver,gold };
 	Color SilverOverRed[] = { silver,Color.red };
 	Color BlackOverGold[] = { Color.black,gold };
 	Color UniverseColor[] = { Color.yellow,Color.red,Color.green,Color.blue};
@@ -1389,7 +1390,7 @@ synchronized(allGames) {
 			TwoBotsPlus,
 			new double[]{1.0,1.0,0.01},
 			"amazons.AmazonsViewer","/amazons/english/rules.html","about_amazons.html",
-			"https://www.youtube.com/watch?v=kjSOSeRZVNg",false, WhiteOverBlack));
+			"https://www.youtube.com/watch?v=kjSOSeRZVNg",false, SilverOverGold));
 	}
 	
 

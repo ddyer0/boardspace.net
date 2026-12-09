@@ -71,9 +71,10 @@ offered too; any other geeklist number or address also works.</li>
 </ul>
 <h3>Notes</h3>
 <ul>
-<li>Uses BGG's official XML API, which needs a registered application token
+<li>Uses BGG's official XML API when a registered application token is set
 (<code>BGG_TOKEN</code> in the Apache configuration, or <code>$::bgg_token</code>
-in <code>cgi-bin/include.pl</code>).</li>
+in <code>cgi-bin/include.pl</code>), and otherwise, or if that fails, the same
+unpublished calls BGG's own pages use.</li>
 <li>Each geeklist is cached for ten minutes, so a game added on BGG may take
 that long to show up.</li>
 </ul>

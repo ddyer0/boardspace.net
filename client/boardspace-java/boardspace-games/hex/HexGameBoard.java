@@ -17,6 +17,7 @@
 package hex;
 
 import java.awt.Color;
+
 import lib.*;
 import lib.Random;
 import online.game.*;
@@ -50,7 +51,10 @@ import static hex.Hexmovespec.*;
  */
 
 class HexGameBoard extends hexBoard<hexCell> implements BoardProtocol,HexConstants
-{	static int REVISION = 100;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 100;			// 100 represents the initial version of the game
 	public int getMaxRevisionLevel() { return(REVISION); }
 	
 	enum Edges 
@@ -721,8 +725,114 @@ class HexGameBoard extends hexBoard<hexCell> implements BoardProtocol,HexConstan
         		}
         	else {setNextPlayer(replay);
         		setNextStateAfterDone(replay);
+        		// for the user interface only, offer to resign if the opponent is securely connected
+        		if(robot==null) { setInevitableLoser(opponentIsConnected(whoseTurn),whoseTurn); }
         	}
         }
+    }
+    //
+    // true if player's opponent has a secure connection between their edges.  The connection
+    // is made of simple blobs joined by links with two or more shared empty cells, and edge 
+    // template II (a stone on the second line with both edge cells empty).  Only cells not 
+    // used by any other link or template count, so every intrusion can be answered.
+    // This misses ziggurats and larger templates, so it errs on the side of not suggesting.
+    //
+    boolean opponentIsConnected(int player)
+    {	int opp = nextPlayer[player];
+    	hexChip color = playerChip[opp];
+    	BlobStack merged = hexblob.mergeBlobs(findBlobs(opp,new BlobStack()));
+    	for(int i=0;i<merged.size();i++)
+    	{	hexblob m = merged.elementAt(i);
+    		if((m.span()>=ncols-2) && isSecurelyConnected(m,color)) { return(true); }
+    	}
+    	return(false);
+    }
+    private int linkSweep = 0;
+    private void useCell(hexCell c)
+    {	if(c.linkSweep!=linkSweep) { c.linkSweep = linkSweep; c.linkUses = 0; }
+    	c.linkUses++;
+    }
+    private boolean isPrivate(hexCell c)
+    {	return((c.linkSweep==linkSweep) && (c.linkUses==1));
+    }
+    // distance of c from the first (edge 0) or second (edge 1) edge that color connects
+    private int edgeDistance(hexCell c,hexChip color,int edge)
+    {	if(color==hexChip.White) { return((edge==0) ? c.col-'A' : ('A'+ncols-1)-c.col); }
+    	return((edge==0) ? c.row-1 : ncols-c.row);
+    }
+    // if c is on the second line from edge, and both of its edge cells are empty, 
+    // fill pair with them and return true.
+    private boolean templateCells(hexCell c,hexChip color,int edge,hexCell pair[])
+    {	if(edgeDistance(c,color,edge)!=1) { return(false); }
+    	int n = 0;
+    	for(int dir=0;dir<6;dir++)
+    	{	hexCell e = c.fastExitTo(dir);
+    		if((e!=null) && (edgeDistance(e,color,edge)==0))
+    		{	if((e.topChip()!=null) || (n>=2)) { return(false); }
+    			pair[n++] = e;
+    		}
+    	}
+    	return(n==2);
+    }
+    // true if blob b touches edge, or reaches it through an edge template with private cells
+    private boolean reachesEdge(hexblob b,hexChip color,int edge,hexCell pair[])
+    {	for(hexCell c=b.cells; c!=null; c=c.nextInBlob)
+    	{	if(edgeDistance(c,color,edge)==0) { return(true); }
+    		if(templateCells(c,color,edge,pair) && isPrivate(pair[0]) && isPrivate(pair[1])) { return(true); }
+    	}
+    	return(false);
+    }
+    // number of cells connecting a to b which are not used by any other link
+    private int privateLinks(hexblob a,hexblob b)
+    {	int n = 0;
+    	for(hexConnection c=a.connections; c!=null; c=c.next)
+    	{	if((c.to==b) && (c.through!=null) && isPrivate(c.through)) { n++; }
+    	}
+    	return(n);
+    }
+    private boolean isSecurelyConnected(hexblob m,hexChip color)
+    {	BlobStack members = new BlobStack();
+    	for(hexConnection c=m.connections; c!=null; c=c.next) 
+    		{ if(c.through==null) { members.push(c.to); }
+    		}
+    	int nm = members.size();
+    	hexCell pair[] = new hexCell[2];
+    	linkSweep++;
+    	// count the uses of each empty cell by links between members, and by edge templates
+    	for(int i=0;i<nm;i++)
+    	{	hexblob a = members.elementAt(i);
+    		for(hexConnection c=a.connections; c!=null; c=c.next)
+    		{	if((c.through!=null) 
+    				&& (c.to.mergedWith==m) 
+    				&& (members.indexOf(c.to)>i)		// count each link once
+    				&& (a.numConnTo(c.to)>=2))
+    			{ useCell(c.through); 
+    			}
+    		}
+    		for(hexCell cell=a.cells; cell!=null; cell=cell.nextInBlob)
+    		{	for(int edge=0;edge<2;edge++)
+    			{
+    			if(templateCells(cell,color,edge,pair)) { useCell(pair[0]); useCell(pair[1]); }
+    			}
+    		}
+    	}
+    	// flood from the members that reach the first edge, through links with 
+    	// two or more private cells, looking for one that reaches the second edge.
+    	boolean seen[] = new boolean[nm];
+    	BlobStack todo = new BlobStack();
+    	for(int i=0;i<nm;i++)
+    	{	hexblob a = members.elementAt(i);
+    		if(reachesEdge(a,color,0,pair)) { seen[i] = true; todo.push(a); }
+    	}
+    	while(todo.size()>0)
+    	{	hexblob a = todo.pop();
+    		if(reachesEdge(a,color,1,pair)) { return(true); }
+    		for(int j=0;j<nm;j++)
+    		{	hexblob b = members.elementAt(j);
+    			if(!seen[j] && (b!=a) && (privateLinks(a,b)>=2)) { seen[j] = true; todo.push(b); }
+    		}
+    	}
+    	return(false);
     }
 private void swapDetails()
 {

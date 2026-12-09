@@ -530,7 +530,7 @@ public class PalabraViewer extends CCanvas<PalabraCell,PalabraBoard> implements 
             	// the appropriate states
                 buttonSelect.hitCode = GameId.HitDoneButton;
             }
-			handleEditButton(gc,editRect,buttonSelect, selectPos,HighlightColor, rackBackGroundColor);
+			handleEditButton(gc,0,editRect, buttonSelect,selectPos, HighlightColor, rackBackGroundColor);
         }
 
  

@@ -304,7 +304,10 @@ import tammany.TammanyConstants.TammanyId;
  
  
  public class TammanyBoard extends TammanyBoardConstructor
- {	static int REVISION = 104;			// 100 represents the initial version of the game
+ {
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 104;			// 100 represents the initial version of the game
  										// revision 101 fixes the start player problem
  										// revision 102 fixes refilling castle gardens
  										// revision 103 fixes the castle gardens reload

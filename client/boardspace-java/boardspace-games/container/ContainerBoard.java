@@ -238,7 +238,10 @@ class CC
  */
 
 public class ContainerBoard extends RBoard<ContainerCell> implements BoardProtocol,ContainerConstants
-{	
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	
 	static final int MAX_LOANS = 2;
 	static final int LOAN_INTEREST_PAYMENT = 1;
 	static final int ENDGAME_SHIPGOODS_VALUE = 3;

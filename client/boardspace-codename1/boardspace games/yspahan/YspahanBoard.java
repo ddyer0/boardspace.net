@@ -39,7 +39,10 @@ import lib.Random;
 
 public class YspahanBoard extends BaseBoard implements BoardProtocol,
 		YspahanConstants 
-{	ystate unresign;
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	ystate unresign;
 	public ystate board_state = ystate.PUZZLE_STATE;
 	static final int BUILDING_BONUS[] = { 0, 0, 0, 5, 5, 5, 10};		// vp for the n'th building, index by nowned
 	static final int MAX_PLAYERS = 4;

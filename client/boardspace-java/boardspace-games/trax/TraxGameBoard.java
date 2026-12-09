@@ -31,6 +31,9 @@ import lib.*;
 
 class TraxGameBoard  extends BaseBoard implements BoardProtocol,TraxConstants
 {
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+
 	private TraxState unresign;
 	private TraxState board_state;
 	public TraxState getState() {return(board_state); }

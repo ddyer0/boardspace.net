@@ -49,7 +49,10 @@ import static majorities.MajoritiesMovespec.*;
  */
 
 class MajoritiesBoard extends hexBoard<MajoritiesCell> implements BoardProtocol,MajoritiesConstants
-{	static int REVISION = 100;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 100;			// 100 represents the initial version of the game
 	public int getMaxRevisionLevel() { return(REVISION); }
 
     static final String[] MAJORITIESGRIDSTYLE = { "1", null, "A" }; // left and bottom numbers
@@ -96,7 +99,7 @@ class MajoritiesBoard extends hexBoard<MajoritiesCell> implements BoardProtocol,
 // dithering by the user, or the "Digest()" method is not returning unique results
 // other parts of this mechanism: the Viewer ought to have a "repRect" and call
 // DrawRepRect to warn the user that repetitions have been seen.
-	public void SetDrawState() {throw G.Error("not expected"); };	
+
 	CellStack animationStack = new CellStack();
     int chips_on_board = 0;			// number of chips currently on the board
     private int fullBoard = 0;				// the number of cells in the board

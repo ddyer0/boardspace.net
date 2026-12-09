@@ -60,7 +60,10 @@ import static breakingaway.BreakingAwayMovespec.*;
  */
 
 class BreakingAwayBoard extends RBoard<BreakingAwayCell> implements BoardProtocol
-{ 	
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+ 	
 	static final String[] BREAKINGAWAYGRIDSTYLE = { "1", null, "A" }; // left and bottom numbers
 	static final int MINPLAYERS = 3;
 	static final int MAXPLAYERS = 6;

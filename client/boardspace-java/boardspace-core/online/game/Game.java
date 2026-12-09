@@ -163,7 +163,6 @@ public class Game extends commonPanel implements PlayConstants,OnlineConstants,D
     private int errors = 0;
     private int numberOfPlayerConnections = 0;
     private BSDate startingTime = new BSDate();
-    private boolean showMice = true;
     private boolean doSound = true;
     private boolean privateRoom = false;
     private JMenu messageMenu = null;
@@ -596,7 +595,8 @@ public class Game extends commonPanel implements PlayConstants,OnlineConstants,D
         { 	
         	RecordingStrategy rem = v.gameRecordingMode();
         	String combined = message;
-        	String msg = serverRecordString(rem);
+        	// while waiting for a new record, ours is stale and must not be sent
+        	String msg = expectingHistory ? "" : serverRecordString(rem);
         	if(!"".equals(msg))
         		{
                	 combined = NetConn.SEND_MULTIPLE+" "+(message.length()+2)+" "+message+" ";
@@ -1685,14 +1685,12 @@ public class Game extends commonPanel implements PlayConstants,OnlineConstants,D
             	}
             }
             else if (KEYWORD_TRACKMOUSE.equals(commandStr))
-            {	if (showMice)
-                {	
-                	commonPlayer p = getPlayer(playerID);
-            		if(p==null) { p = findSpectator(playerID); }	
-            		if((p==null) && (my!=null) && (my.channel==playerID)) { p = my; }
-            		if(p!=null) { doMouseTrack(myST,p); }
-                }
-            	// if we have control and are not moving our own mouse for a short time,
+            {		
+            	commonPlayer p = getPlayer(playerID);
+            	if(p==null) { p = findSpectator(playerID); }	
+            	if((p==null) && (my!=null) && (my.channel==playerID)) { p = my; }
+            	if(p!=null) { doMouseTrack(myST,p); }
+             	// if we have control and are not moving our own mouse for a short time,
             	// give up control immediately
             	long now = G.Date();
             	if(myNetConn.hasLock
@@ -4000,7 +3998,10 @@ public class Game extends commonPanel implements PlayConstants,OnlineConstants,D
     // this is where synchronization of the board across multiple players occurs.
     //
     private void DoJointReview()
-    {	if(reviewOnly || !my.isSpectator())
+    {	// after changeGame, until the new record arrives, the local record and the review
+    	// position belong to the game that was replaced; don't send either.
+    	if(expectingHistory) { return; }
+    	if(reviewOnly || !my.isSpectator())
     	{
         boolean oldval = useJointReview;
         useJointReview = useJointReview(); //capture the current state

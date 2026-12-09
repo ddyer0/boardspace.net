@@ -1265,7 +1265,7 @@ public class PrototypeViewer extends CCanvas<PrototypeCell,PrototypeBoard> imple
     // this is the subgame "setup" within the master type.
     public String sgfGameType() { return(Prototype_SGF); }	// this is the official SGF number assigned to the game
 
-   
+
     /**
      * parse and perform the initialization sequence for the game, which
      * was produced by {@link online.game.commonCanvas#gameType}

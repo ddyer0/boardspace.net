@@ -118,7 +118,10 @@ class SubBoard implements Digestable
 	
 }
 class KulamiBoard extends squareBoard<KulamiCell> implements BoardProtocol,KulamiConstants
-{	static int REVISION = 102;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 102;			// 100 represents the initial version of the game
 										// revision 101 changes the startup to use a set of 1000
 										// revision 102 limits the 
 	public int getMaxRevisionLevel() { return(REVISION); }

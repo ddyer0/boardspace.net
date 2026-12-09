@@ -33,7 +33,10 @@ import online.game.*;
  */
 
 class TwixtBoard extends rectBoard<TwixtCell> implements BoardProtocol,TwixtConstants
-{	static int REVISION = 100;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 100;			// 100 represents the initial version of the game
 	public int getMaxRevisionLevel() { return(REVISION); }
 	TwixtVariation variation = TwixtVariation.twixt;
 	private TwixtState board_state = TwixtState.Puzzle;	
@@ -168,6 +171,7 @@ class TwixtBoard extends rectBoard<TwixtCell> implements BoardProtocol,TwixtCons
 		robotState.clear();
 		gametype = gtype;
 		swapped = false;
+		ghost = false;		// set again below for the ghost variation
 		history.clear();
 		redPegs.clear();
 		blackPegs.clear();
@@ -1031,8 +1035,200 @@ class TwixtBoard extends rectBoard<TwixtCell> implements BoardProtocol,TwixtCons
         		}
         	else {setNextPlayer(replay);
         		setNextStateAfterDone(replay);
+        		// for the user interface only, offer to resign if the opponent is securely connected
+        		if(!robotBoard)
+        			{ setInevitableLoser(opponentIsConnected(whoseTurn),whoseTurn); 
+        			}
         	}
         }
+    }
+    //
+    // true if player's opponent has a secure connection between their border rows.
+    // Pegs joined by bridges form groups.  Two groups are linked if there are two or more
+    // empty cells where a peg would bridge to both, and a group reaches a border if it
+    // has a peg there, or there are two or more border cells it could bridge to.
+    // Only cells not used by any other link count.  This doesn't account for one peg
+    // whose bridges block two different links, so it is checked against game records
+    // rather than proven.
+    //
+    private int linkSweep = 0;
+    boolean opponentIsConnected(int player)
+    {	PieceColor color = playerColor[nextPlayer[player]];
+    	if(!spansBoard(color)) { return(false); }
+    	// if the player to move can win right now, the opponent's connection doesn't matter
+    	return(secureConnection(color) && !winInOne(playerColor[player]));
+    }
+    
+    // a quick filter: a secure connection needs pegs within bridging distance of both borders
+    private boolean spansBoard(PieceColor color)
+    {	CellStack pegs = getPlayerPegs(color);
+    	int min = 999;
+    	int max = -1;
+    	for(int lim=pegs.size()-1; lim>=0; lim--)
+    	{	TwixtCell c = pegs.elementAt(lim);
+    		if(!c.isEmptyOrGhost())
+    		{	int pos = (color==PieceColor.Red) ? c.row : c.col-'A'+1;
+    			if(pos<min) { min = pos; }
+    			if(pos>max) { max = pos; }
+    		}
+    	}
+    	int size = (color==PieceColor.Red) ? nrows : ncols;
+    	return((min<=3) && (max>=size-2));
+    }
+    private boolean secureConnection(PieceColor color)
+    {
+    	int groupEdges[] = new int[getPlayerPegs(color).size()];
+    	int ngroups = buildGroups(color,groupEdges);
+    	if(ngroups==0) { return(false); }
+    	int pairs[][] = new int[ngroups][ngroups];		// cells that would bridge two groups
+    	int edges[][] = new int[ngroups][2];			// border cells a group could bridge to
+    	int privatePairs[][] = new int[ngroups][ngroups];
+    	int privateEdges[][] = new int[ngroups][2];
+    	int gs[] = new int[8];
+    	// pass 0 counts the carriers of each link and border connection, 
+    	// pass 1 counts those carriers that are used by exactly one of them.
+    	for(int pass=0;pass<2;pass++)
+    	{
+    	for(TwixtCell e = allCells; e!=null; e=e.next)
+    	{	if(!e.isEmptyOrGhost() || !canPlacePeg(e,color)) { continue; }
+    		int ng = bridgeableGroups(e,color,gs);
+    		int mask = edgeMask(e,color);
+    		if(pass==0)
+    		{	for(int i=0;i<ng;i++)
+    			{	int g = gs[i];
+    				for(int j=i+1;j<ng;j++) { pairs[g][gs[j]]++; pairs[gs[j]][g]++; }
+    				for(int b=0;b<2;b++) { if(((mask&~groupEdges[g])&(1<<b))!=0) { edges[g][b]++; }}
+    			}
+    		}
+    		else
+    		{	int uses = 0;
+    			int ug0 = -1, ug1 = -1, ub = -1;
+    			for(int i=0;i<ng;i++)
+    			{	int g = gs[i];
+    				for(int j=i+1;j<ng;j++) { if(pairs[g][gs[j]]>=2) { uses++; ug0 = g; ug1 = gs[j]; ub = -1; }}
+    				for(int b=0;b<2;b++) 
+    				{ if((((mask&~groupEdges[g])&(1<<b))!=0) && (edges[g][b]>=2)) { uses++; ug0 = g; ug1 = -1; ub = b; }
+    				}
+    			}
+    			if(uses==1)
+    			{	if(ug1>=0) { privatePairs[ug0][ug1]++; privatePairs[ug1][ug0]++; }
+    				else { privateEdges[ug0][ub]++; }
+    			}
+    		}
+    	}}
+    	// join groups with secure links, and collect the borders each set of groups reaches
+    	int groot[] = new int[ngroups];
+    	for(int g=0;g<ngroups;g++) { groot[g] = g; }
+    	for(int g=0;g<ngroups;g++)
+    	{	for(int h=g+1;h<ngroups;h++)
+    		{	if(privatePairs[g][h]>=2) { union(groot,g,h); }
+    		}
+    	}
+    	int reach[] = new int[ngroups];
+    	for(int g=0;g<ngroups;g++)
+    	{	int m = groupEdges[g];
+    		for(int b=0;b<2;b++) { if(privateEdges[g][b]>=2) { m |= (1<<b); }}
+    		int r = findRoot(groot,g);
+    		reach[r] |= m;
+    		if(reach[r]==3) { return(true); }
+        	}
+    	return(false);
+    }
+    // true if color has an empty cell where a peg would bridge groups that touch both borders
+    private boolean winInOne(PieceColor color)
+    {	int groupEdges[] = new int[getPlayerPegs(color).size()];
+    	int ngroups = buildGroups(color,groupEdges);
+    	if(ngroups==0) { return(false); }
+    	int gs[] = new int[8];
+    	for(TwixtCell e = allCells; e!=null; e=e.next)
+    	{	if(e.isEmptyOrGhost() && canPlacePeg(e,color))
+    		{	int mask = edgeMask(e,color);
+    			int ng = bridgeableGroups(e,color,gs);
+    			for(int i=0;i<ng;i++) { mask |= groupEdges[gs[i]]; }
+    			if((ng>0) && (mask==3)) { return(true); }
+    		}
+    	}
+    	return(false);
+    }
+    
+    
+    // pegs of color joined by bridges form groups.  Mark each peg with its group number for this
+    // sweep, fill groupEdges with the borders each group touches, and return the number of groups.
+    private int buildGroups(PieceColor color,int groupEdges[])
+    {	CellStack allPegs = getPlayerPegs(color);
+    	int npegs = allPegs.size();
+    	linkSweep++;
+    	TwixtCell pegs[] = new TwixtCell[npegs];
+    	int root[] = new int[npegs];
+    	int n = 0;
+    	for(int i=0;i<npegs;i++)
+    	{	TwixtCell c = allPegs.elementAt(i);
+    		if(!c.isEmptyOrGhost()) { c.linkSweep = linkSweep; c.linkGroup = n; root[n] = n; pegs[n++] = c; }
+    	}
+    	for(int i=0;i<n;i++)
+    	{	TwixtCell c = pegs[i];
+    		for(int lim=c.height()-1; lim>=1; lim--)
+    		{	TwixtChip bridge = c.chipAtIndex(lim);
+    			if(!bridge.isGhost())
+    			{	TwixtCell to = c.bridgeTo(bridge);
+    				if((to!=null) && (to.linkSweep==linkSweep)) { union(root,i,to.linkGroup); }
+    			}
+    		}
+    	}
+    	// renumber the groups 0..ngroups-1 and record the borders each touches
+    	int group[] = new int[n];
+    	int ngroups = 0;
+    	for(int i=0;i<n;i++) { if(findRoot(root,i)==i) { group[i] = ngroups++; }}
+    	for(int i=0;i<n;i++) 
+    	{ int g = group[findRoot(root,i)];
+    	  pegs[i].linkGroup = g;
+    	  groupEdges[g] |= edgeMask(pegs[i],color); 
+    	}
+    	return(ngroups);
+    }
+    private void union(int root[],int a,int b)
+    {	int ra = findRoot(root,a);
+    	int rb = findRoot(root,b);
+    	if(ra!=rb) { root[rb] = ra; }
+    }
+    private int findRoot(int root[],int g)
+    {	while(root[g]!=g) { g = root[g]; }
+    	return(g);
+    }
+    // bit 0 for the first border row of color, bit 1 for the second
+    private int edgeMask(TwixtCell c,PieceColor color)
+    {	if(color==PieceColor.Red) { return((c.row==1) ? 1 : (c.row==nrows) ? 2 : 0); }
+    	return((c.col=='A') ? 1 : (c.col=='A'+ncols-1) ? 2 : 0);
+    }
+    // true if color is allowed to place a peg on c; the opponent's border rows and the corners are excluded
+    private boolean canPlacePeg(TwixtCell c,PieceColor color)
+    {	boolean redBorder = (c.row==1) || (c.row==nrows);
+    	boolean blackBorder = (c.col=='A') || (c.col=='A'+ncols-1);
+    	if(redBorder && blackBorder) { return(false); }
+    	return((color==PieceColor.Red) ? !blackBorder : !redBorder);
+    }
+    // fill gs with the distinct groups that a peg on empty cell e could bridge to, return the count
+    private int bridgeableGroups(TwixtCell e,PieceColor color,int gs[])
+    {	int ng = 0;
+    	for(int direction=CELL_UP+CELL_FULL_TURN; direction>CELL_UP; direction -= CELL_QUARTER_TURN)
+    	{	TwixtCell adj = e.exitTo(direction);
+    		if(adj!=null)
+    		{
+    		for(int dir2 = direction-1; dir2<=direction+1; dir2+=2)
+    		{	TwixtCell next = adj.exitTo(dir2);
+    			if((next!=null) 
+    				&& (next.linkSweep==linkSweep) 
+    				&& !next.isEmptyOrGhost()
+    				&& (next.chipAtIndex(0).color()==color)
+    				&& !crossingBridge(e,next))
+    			{	int g = next.linkGroup;
+    				boolean dup = false;
+    				for(int i=0;i<ng;i++) { if(gs[i]==g) { dup = true; }}
+    				if(!dup) { gs[ng++] = g; }
+    			}
+    		}}
+        }
+    	return(ng);
     }
     
     private void doSwap()

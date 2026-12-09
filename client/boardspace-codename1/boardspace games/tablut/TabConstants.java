@@ -28,12 +28,12 @@ public interface TabConstants
 	static String GoalString = "gold: escape the flagship  silver: capture gold flagship";
 	static String RearrangeGoldDescription = "Rearrange the gold fleet";
 	static String RearrangeSilverDescription = "Rearrange the silver fleet";
-	static String MoveFirstDescription = "Make your first move, or swap fleets";
+	static String MoveFirstDescription = "Make your first move, or swap fleets, or pass and let Silver move first";
 	static String ConfirmFirstDescription = "Click Done to confirm swapping fleets with your opponent";
 	static String MoveShipDescription = "Move one ship";
 	static String BreakthruMoveDescription = "Move two ships, move the flagship, or capture";
 	static String BreakthruSecondMoveDescription = "Move a second ship";
-	static String BreakthruFirstDescription = "Make the first move, or pass to let silver move first";
+	static String BreakthruFirstDescription = "Make the first move, or swap colors or pass to let silver move first";
 	static String ConfirmPassDescription = "Click Done to let silver move first";
 	static String PassFirstDescription = "Let silver make the first move";
 	static String TablutStrings[] = 

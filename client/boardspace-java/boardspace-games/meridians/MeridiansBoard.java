@@ -709,8 +709,29 @@ class MeridiansBoard
         		}
         	else {setNextPlayer(replay);
         		setNextStateAfterDone(replay);
+        		// for the user interface only, offer to resign if far behind
+        		if((robot==null) && !board_state.GameOver()) { setInevitableLoser(lossIsLikely(whoseTurn),whoseTurn); }
         	}
         }
+    }
+    public void initRobotValues(MeridiansPlay r) { robot = r; }
+    //
+    // in 1970 recorded games, a player with less than 40% as many stones as the opponent
+    // (who has at least 4), and behind by at least 5% of the board, never came back to win
+    // unless the opponent had fewer than 3 groups.  With only 2 groups, blocking the line
+    // of sight between them captures everything.
+    //
+    private int cellCount = 0;
+    boolean lossIsLikely(int player)
+    {	if(cellCount==0) { for(MeridiansCell c = allCells; c!=null; c=c.next) { cellCount++; }}
+    	int me = occupiedCells[player].size();
+    	CellStack oppCells = occupiedCells[nextPlayer[player]];
+    	int opp = oppCells.size();
+    	if((opp>=4) && (opp*2>=me*5) && ((opp-me)*20>=cellCount))
+    	{	sweep_counter++;
+    		return(findGroups(oppCells).size()>=3);
+    	}
+    	return(false);
     }
     
     void doSwap(replayMode replay)

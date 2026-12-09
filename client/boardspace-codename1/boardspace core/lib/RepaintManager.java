@@ -679,9 +679,12 @@ public class RepaintManager implements VncScreenInterface,Config
 		}
 		GC.setRotation(g, -r, w, h);
 	}
+	int paintDirectLine = -1;
 	private boolean paintDirect(Graphics gc,boolean prerotated)
 	{	boolean got = false;
 		int tries = 0;
+		try {
+		paintDirectLine = 1;
 		while (!got)
 			{ got = getDirectDrawingLock();
 			  if(got || tries++ >= 3) { break; }
@@ -690,21 +693,40 @@ public class RepaintManager implements VncScreenInterface,Config
 				} catch (InterruptedException e) {} 
 			}
 			} ;	
+		paintDirectLine = 2;
 		if(got)
 		{	if(cantPaint) 
 				{//System.out.println("can paint");
 				cantPaint=false;
 				}
 			try {
+				paintDirectLine = 3;
   			setPaintNeeded(false);
-  			redrawCanvas(gc,prerotated);
+  			paintDirectLine = 4;
+ 			redrawCanvas(gc,prerotated);
+ 			paintDirectLine = 5;
 			}
 			finally { releaseDirectDrawingLock(); }	
+		paintDirectLine = 6;
+
 		}
 		else {
-			if(G.debug()) { GC.fillRect(gc,Color.red,0, 0, 10, helper.getHeight()); }
+			paintDirectLine = 7;
+			if(G.DEBUG) { GC.fillRect(gc,Color.red,0, 0, 10, helper.getHeight()); }
+			paintDirectLine = 8;
+
 			cantPaintNow();
+			paintDirectLine = 9;
+
 		}
+		paintDirectLine = 10;
+		}
+		catch (NullPointerException e)
+		{
+			Plog.log.addLog("null pointer error in PaintDirect position ",paintDirectLine);
+			throw e;
+		}
+		finally { paintDirectLine = -1; }
 		return(got);
 	}
 	private HitPoint getHighlightPoint()

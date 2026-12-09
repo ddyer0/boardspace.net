@@ -710,6 +710,8 @@ public class HexGameViewer extends CCanvas<hexCell,HexGameBoard> implements HexC
 			if(!planned && !autoDoneActive()) { handleDoneButton(gc,messageRotation,doneRect,(gb.DoneState()? buttonSelect : null),HighlightColor, rackBackGroundColor); }
         	handleEditButton(gc,messageRotation,editRect,buttonSelect,selectPos,HighlightColor, rackBackGroundColor);
         }
+		// similar args as handleEditButton
+		handleResignButton(gc,0,swapButton,selectPos,HighlightColor, rackBackGroundColor);
 
 		// if the state is Puzzle, present the player names as start buttons.
 		// in any case, pass the mouse location so tooltips will be attached.
@@ -1209,6 +1211,17 @@ public class HexGameViewer extends CCanvas<hexCell,HexGameBoard> implements HexC
      * the elements that we generated in sgf_save
      * summary: 1/31/2025
      * 12564 files visited 0 problems
+     * 
+     * 12/7/2026
+     * inevitable loss was rescended and reversed 1 <sgf_game G:\share\projects\boardspace-html\htdocs\hex\hexgames\hexgames\games-May-13-2014\H-haibane-Dumbot-2014-05-08-0316.sgf>
+	inevitable loss was rescended and reversed 1 <sgf_game H-Oecolampad-mmbs-2020-04-28-2059>
+	inevitable loss was rescended and reversed 0 <sgf_game H-guest-Dumbot-2025-07-14-0332>
+	inevitable loss was rescended and reversed 0 <sgf_game H-guest-Dumbot-2025-08-28-0850>
+	summary:
+	25 inevitable loser mismatches
+	resign suggested 11487
+
+	13199 files visited 0 problems
      */
     public void ReplayMove(sgf_node no)
     {

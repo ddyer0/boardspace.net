@@ -300,7 +300,7 @@ public class YViewer extends CCanvas<YCell,YBoard> implements YConstants
     {
     	// draw an object being dragged
     	// use the board cell size rather than the window cell size
-    	YChip.getChip(obj).draw(g,this,CELLSIZE, xp, yp, null);
+    	YChip.getChip(obj).draw(g,this,(int)CELLSIZE, xp, yp, null);
     }
 
 
@@ -490,6 +490,8 @@ public class YViewer extends CCanvas<YCell,YBoard> implements YConstants
 				}
 			handleEditButton(gc,messageRotation,editRect,buttonSelect,selectPos,HighlightColor, rackBackGroundColor);
         }
+		// similar args as handleEditButton
+		handleResignButton(gc,0,swapButton,selectPos,HighlightColor, rackBackGroundColor);
 
 		// if the state is Puzzle, present the player names as start buttons.
 		// in any case, pass the mouse location so tooltips will be attached.
@@ -908,6 +910,15 @@ public class YViewer extends CCanvas<YCell,YBoard> implements YConstants
      * the elements that we generated in sgf_save
      * summary: 5/23/2023
 		36 files visited 0 problems
+		
+		12/7/2026
+		inevitable loss was rescinded and reversed 0 <sgf_game YY-guest-Dumbot-2025-08-23-0437>
+		summary:
+		1 inevitable loser mismatches
+		resign suggested 460
+
+		534 files visited 0 problems
+
      */
     public void ReplayMove(sgf_node no)
     {

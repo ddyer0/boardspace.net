@@ -1111,6 +1111,8 @@ public class TwixtViewer extends CCanvas<TwixtCell,TwixtBoard> implements TwixtC
 				}
 			handleEditButton(gc,messageRotation,editRect,buttonSelect, selectPos,HighlightColor, rackBackGroundColor);
         }
+		// similar args as handleEditButton
+		handleResignButton(gc,0,swapButton,selectPos,HighlightColor, rackBackGroundColor);
 
 		// if the state is Puzzle, present the player names as start buttons.
 		// in any case, pass the mouse location so tooltips will be attached.
@@ -1727,6 +1729,15 @@ public class TwixtViewer extends CCanvas<TwixtCell,TwixtBoard> implements TwixtC
      * the elements that we generated in sgf_save
      * summary: 5/23/2023
      * 	642 files visited 0 problems
+     * 
+     * 12/7/2026
+     * resign suggested <sgf_game TW-abbywill-Dumbot-2018-03-13-2210>
+	inevitable loss was rescinded and reversed 0 <sgf_game TW-SOLFAREMI-lvleijin-2026-09-21-1833>
+	summary:
+	1 inevitable loser mismatches
+	resign suggested 1356
+
+	1809 files visited 0 problems
      */
     public void ReplayMove(sgf_node no)
     {

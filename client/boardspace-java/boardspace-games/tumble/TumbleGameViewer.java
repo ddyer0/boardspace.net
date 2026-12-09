@@ -594,6 +594,16 @@ private void playSounds(TumbleMovespec m)
      * the elements that we generated in sgf_save
      * summary: 5/23/2023
      * 	2913 files visited 0 problems
+     * 
+     * 12/8/2026
+     * Selected G:\share\projects\boardspace-html\htdocs\tumbleweed\tumbleweedgames\tumbleweedgames
+	resign suggested <sgf_game TU-bobc-ddyer-2022-08-16-0119>
+	Mismatch for inevitable loss; player 0 game <sgf_game TU-Dumbot-Kounavi-2023-03-01-1420>
+	summary:
+	1 inevitable loser mismatches
+	resign suggested 929
+
+	1206 files visited 0 problems
      */
     public void ReplayMove(sgf_node no)
     {

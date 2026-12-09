@@ -685,6 +685,8 @@ public class HavannahViewer extends CCanvas<HavannahCell,HavannahBoard> implemen
 			if(!planned && !autoDoneActive()) { handleDoneButton(gc,messageRotation,doneRect,(gb.DoneState()? buttonSelect : null),HighlightColor, rackBackGroundColor); }
         	handleEditButton(gc,messageRotation,editRect,buttonSelect,selectPos,HighlightColor, rackBackGroundColor);
         }
+		// similar args as handleEditButton
+		handleResignButton(gc,0,swapButton,selectPos,HighlightColor, rackBackGroundColor);
 
 		// if the state is Puzzle, present the player names as start buttons.
 		// in any case, pass the mouse location so tooltips will be attached.

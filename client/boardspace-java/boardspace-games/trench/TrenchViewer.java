@@ -731,7 +731,10 @@ public class TrenchViewer extends CCanvas<TrenchCell,TrenchBoard> implements Tre
             				stateRect);
         gb.getPlayerChip(gb.whoseTurn).drawChip(gc,this,iconRect,null);
         goalAndProgressMessage(gc,nonDragSelect,Color.black,s.get(VictoryCondition),progressRect, goalRect);
-        DrawRepRect(gc,pl.displayRotation,Color.black,gb.Digest(),repRect);
+        if(!DrawRepRect(gc,pl.displayRotation,Color.black,gb.Digest(),repRect))
+        {	// similar args as handleEditButton
+        	handleResignButton(gc,messageRotation,repRect,selectPos,HighlightColor, rackBackGroundColor);
+        }
         eyeRect.activateOnMouse = true;
         eyeRect.draw(gc,selectPos);
         arrowRect.activateOnMouse = true;
@@ -1079,7 +1082,7 @@ public class TrenchViewer extends CCanvas<TrenchCell,TrenchBoard> implements Tre
     public boolean handleDeferredEvent(Object target, String command)
     {
        boolean handled = super.handleDeferredEvent(target, command);
-         return (handled);
+       return (handled);
     }
 /** handle the run loop, and any special actions we need to take.
  * The mouse handling and canvas painting will be called automatically.
@@ -1175,6 +1178,15 @@ public class TrenchViewer extends CCanvas<TrenchCell,TrenchBoard> implements Tre
 	648: play Problem in zip file:G:\share\projects\boardspace-html\htdocs\trench\trenchgames\trenchgames\archive-2023\games-Jul-4-2023.zip TX-TRENCHMAN-WeakBot-2023-06-29-0844.sgf lib.ErrorX: Not expecting Gameover
 
 	4580 files visited 3 problems
+
+Dec 6 2026
+619: play Problem in zip file:G:\share\projects\boardspace-html\htdocs\trench\trenchgames\trenchgames\archive-2023\games-Jul-4-2023.zip TX-kaoto-WeakBot-2023-06-29-2001.sgf lib.ErrorX: Not expecting Gameover
+646: play Problem in zip file:G:\share\projects\boardspace-html\htdocs\trench\trenchgames\trenchgames\archive-2023\games-Jul-4-2023.zip TX-TRENCHMAN-Dumbot-2023-06-30-1046.sgf lib.ErrorX: Not expecting Gameover
+648: play Problem in zip file:G:\share\projects\boardspace-html\htdocs\trench\trenchgames\trenchgames\archive-2023\games-Jul-4-2023.zip TX-TRENCHMAN-WeakBot-2023-06-29-0844.sgf lib.ErrorX: Not expecting Gameover
+1 inevitable loser mismatches
+resign suggested 204
+
+4582 files visited 3 problems
 
      */
     public void ReplayMove(sgf_node no)

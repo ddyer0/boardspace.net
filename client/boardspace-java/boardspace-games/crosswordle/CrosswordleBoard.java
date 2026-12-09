@@ -37,7 +37,10 @@ package crosswordle;
  
 
  class CrosswordleBoard extends squareBoard<CrosswordleCell> implements BoardProtocol
- {	static int REVISION = 101;			// 100 represents the initial version of the game
+ {
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 101;			// 100 represents the initial version of the game
  										// 101 adds the interpretation of the low bit of randomkey as "hard"
  	CrosswordleVariation variation = CrosswordleVariation.Crosswordle_55;
  	static final String[] CrosswordsGRIDSTYLE = { "1", null, "A" }; // left and bottom numbers

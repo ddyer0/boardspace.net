@@ -52,7 +52,10 @@ import online.game.*;
  */
 
 class SpanglesBoard extends triBoard<SpanglesCell> implements BoardProtocol,SpanglesConstants
-{	static int REVISION = 101;			// 101 switches to using and expandable board
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 101;			// 101 switches to using and expandable board
 	public int getMaxRevisionLevel() { return(REVISION); }
 	private SpanglesState unresign;
 	private SpanglesState board_state;

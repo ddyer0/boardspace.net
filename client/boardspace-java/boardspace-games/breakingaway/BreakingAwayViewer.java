@@ -954,7 +954,7 @@ public class BreakingAwayViewer extends CCanvas<BreakingAwayCell,BreakingAwayBoa
         		{ 
         		handleDoneButton(gc,doneRect,activeDone,HighlightColor, rackBackGroundColor);
         		}
-        	handleEditButton(gc,editRect,buttonSelect,selectPos,HighlightColor, rackBackGroundColor);
+        	handleEditButton(gc,0,editRect,buttonSelect,selectPos, HighlightColor, rackBackGroundColor);
         }
 
 		commonPlayer pl = getPlayerOrTemp(gb.whoseTurn);

@@ -38,7 +38,10 @@ import online.game.*;
  *
  */
 public class EuphoriaBoard extends EuphoriaBoardConstructor implements EuphoriaConstants
-{		static int REVISION = 127;			// revision numbers start at 100
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+		static int REVISION = 127;			// revision numbers start at 100
 //TODO: rotate market cards when enlarged
 //TODO: open artifacts when unseen on touch screens
 //TODO: tweak side screen layout for more square screen shape

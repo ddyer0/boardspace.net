@@ -411,7 +411,10 @@ class Word implements StackIterator<Word>,CompareTo<Word>
 }
 
 class WypsBoard extends hexBoard<WypsCell> implements BoardProtocol,WypsConstants
-{	static int REVISION = 104;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 104;			// 100 represents the initial version of the game
 										// revision 101 reduces the size of the rack to actual size and adds rack maps
 										// revision 102 makes handSize a variable
 										// revision 103 makes rack size same as handsize, not rack size

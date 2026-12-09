@@ -52,7 +52,10 @@ import online.search.UCTNode;
  */
 
 class HavannahBoard extends hexBoard<HavannahCell> implements BoardProtocol,HavannahConstants
-{	static int REVISION = 101;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 101;			// 100 represents the initial version of the game
 										// revision fixes the definition of a ring
 	public int getMaxRevisionLevel() { return(REVISION); }
 
@@ -618,8 +621,171 @@ class HavannahBoard extends hexBoard<HavannahCell> implements BoardProtocol,Hava
         	else if(emptyCells.size()==0) { setState(HavannahState.Gameover); }
         	else {setNextPlayer(replay);
         		  setNextStateAfterDone(replay);
+        		  // for the user interface only, offer to resign if the opponent is securely connected
+        		  if(robot==null) { setInevitableLoser(opponentIsConnected(whoseTurn),whoseTurn); }
         	}
         }
+    }
+    HavannahPlay robot = null;		// non-null for boards used by the robot
+    public void initRobotValues(HavannahPlay r) { robot = r; }
+    //
+    // true if player's opponent has a secure fork (three sides) or bridge (two corners).
+    // Groups are joined by links with two or more shared empty cells, and reach a side
+    // through two or more empty side cells adjacent to the group.  Corners only count
+    // if occupied.  Only cells not used by any other link or side connection count, so
+    // every intrusion can be answered.  Rings and larger templates are not considered,
+    // so this errs on the side of not suggesting.
+    //
+    private int linkSweep = 0;
+    private static final int NSIDES = 6;
+    static final int NOT_CONNECTED = 999;
+    int maxMovesToWin = 99;		// only suggest when the opponent can finish in this many moves
+    //
+    // Unlike Hex and Y, both players can have a secure connection at the same time, so this
+    // is a race.  player is to move, so player wins the race if they need no more moves than
+    // the opponent does.
+    //
+    boolean opponentIsConnected(int player)
+    {	// the opponent needs two winning cells to be sure, the player to move needs only one
+    	int opp = connectionDistance(nextPlayer[player],2);
+    	return((opp<=maxMovesToWin) && (connectionDistance(player,1)>opp));
+    }
+    //
+    // the number of moves who needs to complete a secure fork or bridge, or NOT_CONNECTED.
+    // This counts one move for each link and each side reached through empty cells,
+    // which is an overestimate if the set of groups includes some that aren't needed.
+    // If there are at least winCells empty cells that complete a ring, fork or bridge, the distance is 1.
+    //
+    int connectionDistance(int who,int winCells)
+    {	HavannahChip color = playerChip[who];
+    	CellStack stones = occupiedCells[who];
+    	int nstones = stones.size();
+    	if(nstones<2) { return(NOT_CONNECTED); }
+    	linkSweep++;
+    	int ngroups = 0;
+    	int groupSides[] = new int[nstones];
+    	int groupCorners[] = new int[nstones];
+    	for(int i=0;i<nstones;i++)
+    	{	HavannahCell c = stones.elementAt(i);
+    		if(c.linkSweep!=linkSweep) 
+    		{ 	markGroup(c,color,ngroups,groupSides,groupCorners); 
+    			ngroups++; 
+    		}
+    	}
+    	int pairs[][] = new int[ngroups][ngroups];		// shared empty cells between two groups
+    	int sides[][] = new int[ngroups][NSIDES];		// empty side cells adjacent to groups
+    	int privatePairs[][] = new int[ngroups][ngroups];
+    	int privateSides[][] = new int[ngroups][NSIDES];
+    	int gs[] = new int[6];
+    	int wins = 0;
+    	// pass 0 counts the carriers of each link and side connection, 
+    	// pass 1 counts those carriers that are used by exactly one of them.
+    	for(int pass=0;pass<2;pass++)
+    	{
+    	for(HavannahCell e = allCells; e!=null; e=e.next)
+    	{	if(e.topChip()!=null) { continue; }
+    		int ng = adjacentGroups(e,color,gs);
+    		int side = e.sideMask();
+    		if(pass==0)
+    		{	if((ng>0) && (wins<winCells) && winsAt(e,color)) { wins++; }
+    			for(int i=0;i<ng;i++)
+    			{	int g = gs[i];
+    				for(int j=i+1;j<ng;j++) { pairs[g][gs[j]]++; pairs[gs[j]][g]++; }
+    				for(int b=0;b<NSIDES;b++) { if(((side&~groupSides[g])&(1<<b))!=0) { sides[g][b]++; }}
+    			}
+    		}
+    		else
+    		{	int uses = 0;
+    			int ug0 = -1, ug1 = -1, ub = -1;
+    			for(int i=0;i<ng;i++)
+    			{	int g = gs[i];
+    				for(int j=i+1;j<ng;j++) { if(pairs[g][gs[j]]>=2) { uses++; ug0 = g; ug1 = gs[j]; ub = -1; }}
+    				for(int b=0;b<NSIDES;b++) 
+    				{ if((((side&~groupSides[g])&(1<<b))!=0) && (sides[g][b]>=2)) { uses++; ug0 = g; ug1 = -1; ub = b; }
+    				}
+    			}
+    			if(uses==1)
+    			{	if(ug1>=0) { privatePairs[ug0][ug1]++; privatePairs[ug1][ug0]++; }
+    				else { privateSides[ug0][ub]++; }
+    			}
+    		}
+    	}}
+    	// join groups with secure links, and collect the sides and corners each set of groups reaches
+    	int root[] = new int[ngroups];
+    	for(int g=0;g<ngroups;g++) { root[g] = g; }
+    	for(int g=0;g<ngroups;g++)
+    	{	for(int h=g+1;h<ngroups;h++)
+    		{	if(privatePairs[g][h]>=2) 
+    			{ int rg = findRoot(root,g);
+    			  int rh = findRoot(root,h);
+    			  if(rg!=rh) { root[rh] = rg; }
+    			}
+    		}
+    	}
+    	int touchSides[] = new int[ngroups];		// sides with stones on them
+    	int reachSides[] = new int[ngroups];		// sides that can be reached through empty cells
+    	int reachCorners[] = new int[ngroups];
+    	int members[] = new int[ngroups];
+    	for(int g=0;g<ngroups;g++)
+    	{	int m = 0;
+    		for(int b=0;b<NSIDES;b++) { if(privateSides[g][b]>=2) { m |= (1<<b); }}
+    		int r = findRoot(root,g);
+    		members[r]++;
+    		touchSides[r] |= groupSides[g];
+    		reachSides[r] |= m;
+    		reachCorners[r] |= groupCorners[g];
+    	}
+    	int best = (wins>=winCells) ? 1 : NOT_CONNECTED;
+    	for(int r=0;r<ngroups;r++)
+    	{	if(members[r]>0)
+    		{	int links = members[r]-1;
+    			int touched = G.bitCount(touchSides[r]);
+    			int reached = G.bitCount(reachSides[r]&~touchSides[r]);
+    			// a fork touches three sides
+    			if(touched+reached>=3) { best = Math.min(best,links+Math.max(0,3-touched)); }
+    			// a bridge touches two corners, which is 3 or 4 border bits
+    			if(G.bitCount(reachCorners[r])>=3) { best = Math.min(best,links); }
+    		}
+    	}
+    	return(best);
+    }
+    // true if placing color on empty cell e would win, by ring, fork or bridge
+    private boolean winsAt(HavannahCell e,HavannahChip color)
+    {	e.chip = color;		// temporarily, without the bookkeeping of SetBoard
+    	sweep_counter++;
+    	edge_sweep_counter++;
+    	boolean win = buildBlobForWin(new HavannahBlob(color),e);
+    	e.chip = null;
+    	return(win);
+    }
+    private int findRoot(int root[],int g)
+    {	while(root[g]!=g) { g = root[g]; }
+    	return(g);
+    }
+    // mark the group containing c, and record the sides and corners it touches
+    private void markGroup(HavannahCell c,HavannahChip color,int group,int groupSides[],int groupCorners[])
+    {	c.linkSweep = linkSweep;
+    	c.linkGroup = group;
+    	groupSides[group] |= c.sideMask();
+    	groupCorners[group] |= c.cornerMask();
+    	for(int dir=0; dir<6; dir++)
+    	{	HavannahCell n = c.exitTo(dir);
+    		if((n!=null) && (n.linkSweep!=linkSweep) && (n.topChip()==color)) { markGroup(n,color,group,groupSides,groupCorners); }
+    	}
+    }
+    // fill gs with the distinct groups adjacent to empty cell e, return the count
+    private int adjacentGroups(HavannahCell e,HavannahChip color,int gs[])
+    {	int ng = 0;
+    	for(int dir=0; dir<6; dir++)
+    	{	HavannahCell n = e.exitTo(dir);
+    		if((n!=null) && (n.topChip()==color) && (n.linkSweep==linkSweep))
+    		{	int g = n.linkGroup;
+    			boolean dup = false;
+    			for(int i=0;i<ng;i++) { if(gs[i]==g) { dup = true; }}
+    			if(!dup) { gs[ng++] = g; }
+    		}
+    	}
+    	return(ng);
     }
 private void swapDetails()
 {

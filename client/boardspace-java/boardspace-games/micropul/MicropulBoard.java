@@ -48,7 +48,10 @@ import lib.Random;
  */
 
 class MicropulBoard extends squareBoard<MicropulCell> implements BoardProtocol,MicropulConstants
-{	
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	
 	static int BOARDCOLUMNS = 19;
 	static int BOARDROWS = 19;
 	static final String[] MicropulGRIDSTYLE = { "1", null, "A" }; // left and bottom numbers

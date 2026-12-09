@@ -73,6 +73,11 @@ public interface BoardProtocol extends Digestable
 		G.Error("draws are not expected");
 	}
 	/**
+	 * return true if positions can't repeat in this game, so the check for repeated
+	 * positions is skipped and SetDrawState is never called.
+	 */
+	public default boolean drawLess() { return(false); }
+	/**
 	 * return true if the game is at an end-of-game state.  Normally, this is 
 	 * implemented as game_state==GAMEOVER_STATE.  This is used to trigger
 	 * a phase transition from honest play to after-game review.
@@ -267,7 +272,8 @@ public interface BoardProtocol extends Digestable
 	 * true if the board has a reverse view
 	 */
 	public boolean reverseView();
-	
+	/** used to provide an GUI for "resign" when appropriate */
+	public default boolean lossIsInevitable(int who) { return false;}
 	public default void checkDigestSame(BoardProtocol from_b)
 	{	long myDigest = Digest();
 		long fromDigest = from_b.Digest();
@@ -275,4 +281,5 @@ public interface BoardProtocol extends Digestable
 		{	G.Error("from_b digest mismatch");
 		}
 	}
+	
 	}

@@ -43,7 +43,10 @@ import online.game.*;
  */
 
 class RajBoard extends squareBoard<RajCell> implements BoardProtocol,RajConstants
-{	
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	
 	public boolean SIMULTANEOUS_PLAY = true;
 
 	private RajState unresign;

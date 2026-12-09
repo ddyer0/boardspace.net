@@ -304,7 +304,10 @@ import online.game.*;
  }
  
  class QEBoard extends RBoard<QECell> implements BoardProtocol,QEConstants
- {	static int REVISION = 100;			// 100 represents the initial version of the game
+ {
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 100;			// 100 represents the initial version of the game
 	public int getMaxRevisionLevel() { return(REVISION); }
 	 QEVariation variation = QEVariation.qe;
 	 private QEState board_state = QEState.Puzzle;	

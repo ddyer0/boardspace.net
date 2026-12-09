@@ -50,7 +50,10 @@ import online.game.squareBoard;
  */
 
 class PalabraBoard extends squareBoard<PalabraCell> implements BoardProtocol,PalabraConstants
-{	
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	
 	public boolean SIMULTANEOUS_PLAY = true;
 
 	private PalabraState unresign;

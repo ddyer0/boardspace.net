@@ -686,8 +686,18 @@ class TrenchBoard
         		}
         	else {setNextPlayer(replay);
         		setNextStateAfterDone(replay);
+        		// for the user interface only, offer to resign if far behind
+        		if(robot==null) { setInevitableLoser(lossIsLikely(whoseTurn),whoseTurn); }
         	}
         }
+    }
+    // true if the opponent needs 5 or fewer more points to win,
+    // and player needs 15 or more.  Each side starts with 36 points of pieces.
+    private boolean lossIsLikely(int player)
+    {	int cp = totalCaptured(player);
+    	int cn = totalCaptured(player^1);
+    	boolean v = (cp>=WIN-5) && (cn<=WIN-15);	
+    	return(v);
     }
     public boolean isQuiet()
     {

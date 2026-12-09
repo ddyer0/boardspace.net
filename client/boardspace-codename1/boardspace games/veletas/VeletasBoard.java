@@ -50,7 +50,10 @@ import static veletas.VeletasMovespec.*;
  */
 
 class VeletasBoard extends rectBoard<VeletasCell> implements BoardProtocol,VeletasConstants
-{	public static int REVISION = 104;		// revision 101 fixes the surround rule
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	public static int REVISION = 104;		// revision 101 fixes the surround rule
 											// revision 102 changes the opening sequence
 											// revision 103 changes the opening sequence again
 											// revision 104 changes shooter placement and movement rules

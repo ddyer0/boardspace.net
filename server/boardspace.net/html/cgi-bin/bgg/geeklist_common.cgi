@@ -23,7 +23,8 @@
 #   GET https://api.geekdo.com/api/geekitems?objectid=ID&objecttype=thing&nosession=1
 #       -> {"item":{name,yearpublished,href,...}}
 #   GET https://api.geekdo.com/api/images/N -> {"images":{"square":{"url":...},...}}
-#   GET https://api.geekdo.com/api/geeklists?objectid=ID&objecttype=thing&nosession=1&showcount=50&pageid=P
+#   GET https://api.geekdo.com/api/geeklist?objectid=ID&objecttype=thing&nosession=1&showcount=50&pageid=P
+#       (was /api/geeklists until BGG renamed it, Dec 2026)
 #       -> {"lists":[{href,title,username,numitems,numrecommend,postdate,lastreplydate}],
 #           "config":{"numitems":N,"endpage":P}}
 #       50 lists per page, most-thumbed lists first.
@@ -462,7 +463,7 @@ sub game_lists
     print "<p class=prog>Reading the geeklists that contain ", game_link($g), ": ";
     for (my $page = 1; ; $page++)
     {
-        my $j = get_json("$API/geeklists?objectid=$g->{id}&objecttype=thing&nosession=1&showcount=50&pageid=$page");
+        my $j = get_json("$API/geeklist?objectid=$g->{id}&objecttype=thing&nosession=1&showcount=50&pageid=$page");
         # a real page has a lists array and a config with the totals; anything else
         # (an error or throttling reply) must not be taken for "no geeklists"
         if ($j && (ref $j->{lists} ne 'ARRAY' || ref $j->{config} ne 'HASH' || !defined $j->{config}{numitems}))
@@ -478,6 +479,12 @@ sub game_lists
         }
         if (!$j)
         {
+            if ($bgg_error =~ /^HTTP 404/)
+            {
+                print "</p><p class=err>BGG no longer answers the request for the geeklists containing ", game_link($g),
+                    " (HTTP 404). BGG has changed its site, and this tool needs updating to match.</p>\n";
+                return;
+            }
             print "</p><p class=err>BGG didn't answer while reading the geeklists for ", game_link($g),
                 "; try again in a minute.</p>\n";
             print "<p class=note>BGG said: ", h($bgg_error), "</p>\n" if length $bgg_error;
@@ -533,7 +540,8 @@ sub get_json
         }
         if ($r->{status} == 404)
         {
-            return;                                  # no such game
+            $bgg_error = describe($r);               # no such game -- or a request BGG no longer supports
+            return;
         }
         if ($r->{status} != 429 && $r->{status} < 500)
         {

@@ -224,7 +224,10 @@ class Word implements StackIterator<Word>,CompareTo<Word>
 }
 
 class CrosswordsBoard extends rectBoard<CrosswordsCell> implements BoardProtocol
-{	static int REVISION = 109;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 109;			// 100 represents the initial version of the game
 										// revision 101 reduces the size of the rack to actual size and adds rack maps
 										// revision 102 does nothing
 										// revision 103 fixed "no duplicate words" bug

@@ -43,6 +43,8 @@ public class hexCell extends edgeChipCell<hexCell,hexChip> implements PlacementP
 	hexblob blob;			// the blob which contains this cell
 	hexCell nextInBlob;		// a link to the next cell in this blob
 	int sweep_counter;		// the sweep counter for which blob is accurate
+	int linkSweep;			// the sweep for which linkUses is accurate
+	int linkUses;			// number of links and edge templates using this empty cell
 	int borders = -1;		// bitmask of possible borders
 	int lastPlaced = -1;
 	int privateIndex = -1;

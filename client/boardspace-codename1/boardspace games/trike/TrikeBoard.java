@@ -52,7 +52,10 @@ import online.game.*;
 class TrikeBoard 
 	extends hexBoard<TrikeCell>	// for a square grid board, this could be rectBoard or squareBoard 
 	implements BoardProtocol,TrikeConstants
-{	static int REVISION = 100;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 100;			// 100 represents the initial version of the game
 	public int getMaxRevisionLevel() { return(REVISION); }
 	static final String[] GRIDSTYLE = { "1", null, "A" }; // left and bottom numbers
 	TrikeVariation variation = TrikeVariation.Trike_7;

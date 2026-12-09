@@ -52,6 +52,9 @@ import online.game.*;
 
 class SantoriniBoard extends rectBoard<SantoriniCell> implements BoardProtocol,SantoriniConstants
 {
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+
 	private SantoriniState unresign;
 	private SantoriniState board_state;
 	public SantoriniState getState() {return(board_state); }

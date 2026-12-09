@@ -42,7 +42,10 @@ import lib.*;
  */
 
 class UniverseBoard extends squareBoard<UniverseCell> implements BoardProtocol,UniverseConstants
-{	static int REVISION = 101;					// before revisions, 100
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 101;					// before revisions, 100
 										// revision 101 tweaks the endgame logic to include a "permanant pass" state
 	public int getMaxRevisionLevel() { return(REVISION); }
 	
@@ -241,6 +244,13 @@ class UniverseBoard extends squareBoard<UniverseCell> implements BoardProtocol,U
     	}
     	
     }
+    // true if some other player has a higher score than pl
+    private boolean isBehind(int pl)
+    {	int mine = topsForPlayer[pl];
+    	for(int i=0;i<players_in_game;i++) { if((i!=pl) && (topsForPlayer[i]>mine)) { return(true); }}
+    	return(false);
+    }
+ 
     public boolean currentPlayerIsBehind()
     {	G.Assert(players_in_game==2,"not a 2 player game");
     	return(scoreForPlayer(whoseTurn)<scoreForPlayer(getNextPlayer(whoseTurn)));
@@ -2589,7 +2599,10 @@ class UniverseBoard extends squareBoard<UniverseCell> implements BoardProtocol,U
         			}
         			else { setState(UniverseState.PASS_STATE); 
         			}
-        		}}
+        		}
+        		// for the user interface only, offer to resign if no more moves and behind
+        		if(board_state==UniverseState.PASS_STATE) {setInevitableLoser(isBehind(whoseTurn),whoseTurn); }
+        		}
         		break;
         	default:
         		throw G.Error("Not handled");

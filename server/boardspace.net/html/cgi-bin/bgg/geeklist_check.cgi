@@ -9,6 +9,11 @@
 #   format "text" for a one-line plain-text answer (yes/no/error), for scripts
 #
 # BoardGameGeek's XML API requires an application token (since fall 2025).
+# If no token is set, or the XML API fails, the list is read instead from
+# BGG's undocumented web API, which needs no token:
+#   https://api.geekdo.com/api/geeklist/<id>               (title)
+#   https://api.geekdo.com/api/listitem?listid=<id>&page=N (25 items per page)
+# (BGG renamed these from geeklists / listitems in Dec 2026.)
 # Register at https://boardgamegeek.com/applications, then either
 #   SetEnv BGG_TOKEN <token>            in the Apache vhost, or
 #   $::bgg_token = "<token>";           in include.pl
@@ -24,7 +29,8 @@ use CGI::Carp qw( fatalsToBrowser );
 use CGI qw(:standard -utf8);
 use LWP::UserAgent;
 use File::Spec;
-use Encode qw(decode);
+use Encode qw(decode encode);
+use JSON::PP;
 
 binmode(STDOUT, ':encoding(UTF-8)');
 
@@ -83,8 +89,33 @@ sub fetch_geeklist
         if (open(my $fh, '<:raw', $cache)) { local $/; my $x = <$fh>; close $fh; return ($x, undef); }
     }
     my $token = $ENV{BGG_TOKEN} || do { no warnings 'once'; $::bgg_token };
-    return (undef, "no BGG API token configured (set BGG_TOKEN or \$::bgg_token)") unless $token;
+    my ($x, $err);
+    if ($token)
+    {
+        ($x, $err) = fetch_geeklist_xml($id, $token);
+    }
+    else
+    {
+        $err = "no BGG API token configured";
+    }
+    if (!defined $x)
+    {
+        my ($jx, $jerr) = fetch_geeklist_json($id);
+        return (undef, "XML API: $err; web API: $jerr") unless defined $jx;
+        $x = $jx;
+    }
+    if (open(my $fh, '>:raw', "$cache.$$"))
+    {
+        print $fh $x; close $fh;
+        rename("$cache.$$", $cache);
+    }
+    return ($x, undef);
+}
 
+# the official XML API; returns (xml, error)
+sub fetch_geeklist_xml
+{
+    my ($id, $token) = @_;
     my $ua = LWP::UserAgent->new(timeout => 30, agent => 'boardspace.net geeklist_check/1.0');
     my $url = "$BGG/xmlapi/geeklist/$id";
     for my $attempt (1 .. 6)
@@ -103,14 +134,65 @@ sub fetch_geeklist
         return (undef, "BGG answered " . $res->status_line) unless $res->is_success;
         my $x = $res->decoded_content(charset => 'none');
         return (undef, "geeklist $id not found") if $x =~ /<error\b/i && $x !~ /<item\b/;
-        if (open(my $fh, '>:raw', "$cache.$$"))
-        {
-            print $fh $x; close $fh;
-            rename("$cache.$$", $cache);
-        }
+        return (undef, "BGG sent a web page instead of data") if $x !~ /<geeklist\b/i;
         return ($x, undef);
     }
     return (undef, "BGG is still preparing geeklist $id; try again in a minute");
+}
+
+# BGG's web API (no token); returns the same XML shape parse_geeklist reads, or (undef, error)
+sub fetch_geeklist_json
+{
+    my ($id) = @_;
+    my $ua = LWP::UserAgent->new(timeout => 30, agent => 'boardspace.net geeklist_check/1.0');
+    my $json = JSON::PP->new->utf8;
+    my $api = 'https://api.geekdo.com/api';
+    my $get = sub
+    {
+        my ($url) = @_;
+        for my $attempt (1 .. 3)
+        {
+            my $res = $ua->get($url, 'Accept' => 'application/json');
+            if ($res->is_success)
+            {
+                my $v = eval { $json->decode($res->content) };
+                return ($v, undef) if ref $v;
+                return (undef, "BGG sent a web page instead of data");
+            }
+            return (undef, "BGG answered " . $res->status_line) if $res->code != 429 && $res->code < 500;
+            sleep(3 * $attempt);
+        }
+        return (undef, "BGG is busy; try again in a minute");
+    };
+    my ($meta, $err) = $get->("$api/geeklist/$id");
+    return (undef, $err =~ /404/ ? "geeklist $id not found" : $err) unless $meta;
+
+    my $xa = sub { my ($v) = @_; $v = '' unless defined $v; $v =~ s/&/&amp;/g; $v =~ s/</&lt;/g; $v =~ s/>/&gt;/g; $v =~ s/"/&quot;/g; return $v; };
+    my $xml = '<?xml version="1.0" encoding="utf-8"?><geeklist id="' . $id . '"><title>'
+        . $xa->($meta->{name}) . '</title>';
+    my ($n, $total) = (0, undef);
+    for (my $page = 1; $page <= 200; $page++)
+    {
+        my ($j, $perr) = $get->("$api/listitem?listid=$id&page=$page");
+        return (undef, $perr) unless $j;
+        $total //= $j->{pagination}{total} // 0;
+        my $data = $j->{data} || [];
+        last unless @$data;
+        for my $d (@$data)
+        {
+            my $it = $d->{item} || {};
+            my ($subtype) = ($it->{href} // '') =~ m{^/(\w+)/};
+            $xml .= '<item id="' . $xa->($d->{id}) . '" objectid="' . $xa->($it->{id})
+                . '" objectname="' . $xa->($it->{name}) . '" objecttype="' . $xa->($it->{type} // 'thing')
+                . '" subtype="' . $xa->($subtype || 'boardgame') . '" postdate="' . $xa->(substr($d->{postdate} // '', 0, 10))
+                . '"/>';
+            $n++;
+        }
+        last if $n >= $total;
+        sleep(1);
+    }
+    $xml .= '</geeklist>';
+    return (encode('UTF-8', $xml), undef);
 }
 
 # returns (title, [items]) where each item is a hashref of the item's attributes
@@ -274,7 +356,7 @@ sub main
                     my $it = $_;
                     "<li><a href=\"" . esc(game_link($it)) . "\">" . esc($it->{objectname}) . "</a>"
                     . " &mdash; <a href=\"" . esc(item_link($list, $it)) . "\">list entry</a>"
-                    . " by " . esc($it->{username})
+                    . (length($it->{username} // '') ? " by " . esc($it->{username}) : '')
                     . (defined $it->{postdate} ? ", " . esc($it->{postdate}) : '')
                     . (defined $it->{thumbs} ? ", $it->{thumbs} thumbs" : '')
                     . "</li>"

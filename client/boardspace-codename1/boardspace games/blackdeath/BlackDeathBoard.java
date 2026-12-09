@@ -324,7 +324,10 @@ class LinkStack extends OStack<BlackDeathLink> implements Digestable
 }
 
 public class BlackDeathBoard extends RBoard<BlackDeathCell> implements BoardProtocol,BlackDeathConstants
-{	static int REVISION = 100;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 100;			// 100 represents the initial version of the game
 	public int getMaxRevisionLevel() { return(REVISION); }
 	static final int MAX_PLAYERS = 6;
 	static final int MIN_INITIAL_VIRULENCE = 1;

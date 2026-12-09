@@ -775,11 +775,6 @@ public void setLetterColor(Graphics gc,HBoard gb,HoneyCell cell)
  
     }
     
-    // repetitions is not a reasonable concept for honeycomb
-    public boolean checkForRepetitions(BoardProtocol bd,commonMove m)
-    {	
-    	return false;
-    }
     public void standardGameMessage(Graphics gc,HoneyBoard gb,Rectangle stateRect,HoneyState state)
     {
         standardGameMessage(gc,

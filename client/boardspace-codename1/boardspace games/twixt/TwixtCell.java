@@ -37,6 +37,8 @@ class CellStack extends OStack<TwixtCell>
 public class TwixtCell extends stackCell<TwixtCell,TwixtChip> implements TwixtConstants,PlacementProvider
 {	
 	int sweep_counter;		// the sweep counter for which blob is accurate
+	int linkSweep;			// the sweep for which linkGroup is accurate
+	int linkGroup;			// group number used by TwixtBoard.opponentIsConnected
 	TwixtBlob blob;			// the blob that contains this cell
 	int playerElgible;		// mask of players eligible to play on this cell
 	int lastPlaced = -1;

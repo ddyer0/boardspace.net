@@ -52,7 +52,10 @@ import online.search.UCTNode;
  */
 
 class HavannahBoard extends hexBoard<HavannahCell> implements BoardProtocol,HavannahConstants
-{	static int REVISION = 101;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 101;			// 100 represents the initial version of the game
 										// revision fixes the definition of a ring
 	public int getMaxRevisionLevel() { return(REVISION); }
 

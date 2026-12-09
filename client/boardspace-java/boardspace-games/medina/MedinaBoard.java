@@ -56,7 +56,10 @@ import medina.MedinaChip.PalaceColor;
  */
 
 class MedinaBoard extends rectBoard<MedinaCell> implements BoardProtocol,MedinaConstants
-{	static final int REVISION = 104;			// revision 100 implements the "all domes placed" rule
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static final int REVISION = 104;			// revision 100 implements the "all domes placed" rule
 												// revision 101 implements v2 rules and actually removing the surplus palaces
 												// revision 102 implements the correct restriction on staring a new merchant line
 												// revision 103 adds points for meeples adjacent to stables

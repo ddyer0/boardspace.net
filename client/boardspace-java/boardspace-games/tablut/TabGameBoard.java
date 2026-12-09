@@ -1418,7 +1418,7 @@ void doSwap()
 		}
 	 return(true);
  }
- 
+ // TODO: the robot ought to consider rearrangement and adding/removing ships when playing silver
  CommonMoveStack  GetListOfMoves(CommonMoveStack all)
  {	all.clear();
  	switch(board_state)

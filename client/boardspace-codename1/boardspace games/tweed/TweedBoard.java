@@ -54,7 +54,10 @@ import online.game.*;
 class TweedBoard 
 	extends hexBoard<TweedCell>	// for a square grid board, this could be rectBoard or squareBoard 
 	implements BoardProtocol,TweedConstants
-{	static int REVISION = 100;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 100;			// 100 represents the initial version of the game
 	public int getMaxRevisionLevel() { return(REVISION); }
 	static final String[] GRIDSTYLE = { null, "1", "A1" }; // left and bottom numbers
 	TweedVariation variation = TweedVariation.tumbleweed_6;
@@ -687,8 +690,19 @@ class TweedBoard
         		}
         	else {setNextPlayer(replay);
         		setNextStateAfterDone(replay);
+        		// for the user interface only, offer to resign if far behind late in the game
+        		if(!robotBoard && !board_state.GameOver()) { setInevitableLoser(lossIsLikely(whoseTurn),whoseTurn); }
         	}
         }
+    }
+    //
+    // once 90% of the board is claimed (the same test as passIsPossible), a deficit of
+    // a quarter of the board was never overcome in 518 recorded games.
+    //
+    boolean lossIsLikely(int player)
+    {	int me = simpleScore(player);
+    	int opp = simpleScore(nextPlayer[player]);
+    	return(((me+opp)*10>fullSize*9) && ((opp-me)*4>=fullSize));
     }
 void doSwap(replayMode replay)
 {	TweedId c = playerColor[0];

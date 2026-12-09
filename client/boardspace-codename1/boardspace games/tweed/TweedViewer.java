@@ -663,6 +663,8 @@ public class TweedViewer extends CCanvas<TweedCell,TweedBoard> implements TweedC
 				doneButton.show(gc,messageRotation,gb.DoneState() ? buttonSelect : null);
 				}
 			handleEditButton(gc,messageRotation,editRect,buttonSelect,selectPos,HighlightColor, rackBackGroundColor);
+			// similar args as handleEditButton
+			handleResignButton(gc,0,swapButton,selectPos,HighlightColor, rackBackGroundColor);
         }
 
 		// if the state is Puzzle, present the player names as start buttons.

@@ -49,7 +49,10 @@ import lib.Random;
  */
 
 class MicropulBoard extends squareBoard<MicropulCell> implements BoardProtocol,MicropulConstants
-{	
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	
 	static int BOARDCOLUMNS = 19;
 	static int BOARDROWS = 19;
 	static final String[] MicropulGRIDSTYLE = { "1", null, "A" }; // left and bottom numbers
@@ -70,7 +73,7 @@ class MicropulBoard extends squareBoard<MicropulCell> implements BoardProtocol,M
     //
 	public CellStack animationStack = new CellStack();
 	
-	public void SetDrawState() {throw G.Error("Draw not expected"); };	
+
     private int chips_on_board = 0;			// number of chips currently on the board
     public int extraTurns = 0;				// extra turns for the current player
     // intermediate states in the process of an unconfirmed move should

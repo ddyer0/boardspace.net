@@ -1632,7 +1632,7 @@ public class BugsViewer extends CCanvas<BugsCell,BugsBoard> implements BugsConst
 					buttonSelect.hit_index = ap;
 				}
 				}
-			handleEditButton(gc,editRect,buttonSelect,selectPos,HighlightColor, rackIdleColor);
+			handleEditButton(gc,0,editRect,buttonSelect,selectPos, HighlightColor, rackIdleColor);
         }
 
 		// if the state is Puzzle, present the player names as start buttons.

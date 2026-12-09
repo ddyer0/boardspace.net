@@ -119,7 +119,8 @@ public class RepeatedPositions extends Hashtable<Object,Object>
      * @return true if 3 repetitions occurred
      */
     public boolean checkForRepetition(BoardProtocol b,commonMove m)
-    {
+    {	if(b!=null && !b.drawLess())
+    	{
         boolean done = b.DigestState();
         if(done) 
     	{ long dig = b.Digest();
@@ -131,7 +132,9 @@ public class RepeatedPositions extends Hashtable<Object,Object>
     	    return(true);
      	  }
     	  else { afterDrawState = 0; }
-    	}	
+    	}}	
         return(false);
     }
+
+		  
 }

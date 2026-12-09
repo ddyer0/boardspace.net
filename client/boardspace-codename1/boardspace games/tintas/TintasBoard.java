@@ -52,7 +52,10 @@ import online.game.cell.Geometry;
  */
 
 class TintasBoard extends hexBoard<TintasCell> implements BoardProtocol,TintasConstants
-{	static int REVISION = 101;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 101;			// 100 represents the initial version of the game
 										// 101 enables swap and proper name of sgf game
 	boolean ENABLE_SWAP = REVISION>100;	// this enables making swap moves, they are handled even if they can't be made
 	public int getMaxRevisionLevel() { return(REVISION); }

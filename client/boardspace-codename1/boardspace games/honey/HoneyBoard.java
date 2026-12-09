@@ -40,7 +40,10 @@ import honey.HoneyConstants.HoneyState;
  *
  */
 class HoneyBoard extends BaseBoard implements BoardProtocol
-{	static int REVISION = 101;			// 100 represents the initial version of the game
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static int REVISION = 101;			// 100 represents the initial version of the game
 										// 101 changes the distribution of letters to be witout replacement
 	public int getMaxRevisionLevel() { return(REVISION); }
 	

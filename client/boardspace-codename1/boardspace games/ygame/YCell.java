@@ -38,6 +38,8 @@ class CellStack extends QRStack<YCell>
 public class YCell extends edgeChipCell<YCell,YChip> implements YConstants,PrivateIndex
 {	
 	int sweep_counter;		// the sweep counter for which blob is accurate
+	int linkSweep;			// the sweep for which linkGroup is accurate
+	int linkGroup;			// group number used by YBoard.opponentIsConnected
 	double yloc = 0.0;
 	double xloc = 0.0;
 	int cellNumber = 0;

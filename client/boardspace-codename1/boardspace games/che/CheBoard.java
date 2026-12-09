@@ -37,7 +37,10 @@ import lib.Random;
  */
 
 class CheBoard extends infiniteRectangularBoard<CheCell> implements BoardProtocol,CheConstants
-{	static final int REVISION = 101;		// 101 switches to an infinite board
+{
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+	static final int REVISION = 101;		// 101 switches to an infinite board
 	public int getMaxRevisionLevel() { return(REVISION); }
 
     static int BOARDCOLUMNS = 19;

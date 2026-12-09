@@ -502,7 +502,7 @@ public class SnakesViewer extends CCanvas<SnakesCell,SnakesBoard> implements Sna
 			handleDoneButton(gc,doneRect,(gb.DoneState() ? select : null), 
 					HighlightColor, rackBackGroundColor);
 			
-			handleEditButton(gc,editRect,select, highlight, HighlightColor, rackBackGroundColor);
+			handleEditButton(gc,0,editRect, select, highlight, HighlightColor, rackBackGroundColor);
         }
 
  		drawPlayerStuff(gc,(vstate==SnakeState.PUZZLE_STATE),ourSelect,HighlightColor,rackBackGroundColor);

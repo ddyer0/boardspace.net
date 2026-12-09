@@ -40,7 +40,7 @@ public interface Config extends CommonConfig
    // Clients that predate them can't parse them, so this should stay false until those 
    // clients are retired.  When false, a client neither asks to resign out of turn nor
    // answers such a request.
-   static final boolean OUT_OF_TURN_RESIGN = false;
+   static final boolean OUT_OF_TURN_RESIGN = true;
    public static final int standardDisplayDensity = 96;
  
    // dictionary defs are loaded from the same resource as the basic words

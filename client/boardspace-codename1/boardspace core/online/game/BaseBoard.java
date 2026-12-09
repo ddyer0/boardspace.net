@@ -61,6 +61,7 @@ public abstract class BaseBoard implements Opcodes,Digestable,BoardProtocol
 	public int whoseTurn = -1; 		// player index who is to move next
 	public int players_in_game = 2; // 2-6 players are supported
 	private int colorMap[] = null;
+    private int inevitableLoser = -1;
 	public int[] getColorMap() { setColorMap(players_in_game); return(colorMap); }
 	public void setColorMap(int map[], int players)
 	{	if(players>0) { players_in_game = players; }
@@ -95,6 +96,19 @@ public abstract class BaseBoard implements Opcodes,Digestable,BoardProtocol
      * in the board initialization with a longer array instead of 2.
      */
     public boolean win[] = new boolean[2];
+    /** the index of a player who is very likely to lose, so that player
+     * should be offered the resign button, or -1.  This is only for the user
+     * interface, and is maintained by games that have a suitable metric.
+     */
+    public void setInevitableLoser(boolean likely,int who) 
+    { 	if(likely) { inevitableLoser = who; }
+    	else if(inevitableLoser==who) 
+    	{ // denote an "inevitable" loss that was recovered
+    	  inevitableLoser = -(100+who); 
+    	}
+    }
+    public boolean lossIsInevitable(int player) { return inevitableLoser==player; }
+    
     /**
      * return true if the player has won "now".  This is used in scoring 2 player games.
      * @param pl
@@ -122,7 +136,9 @@ public abstract class BaseBoard implements Opcodes,Digestable,BoardProtocol
     	  doInit(typ,randomKey); 
     	}
 
-    public void doInit() { doInit(gametype,randomKey); }
+    public void doInit() 
+    { doInit(gametype,randomKey);
+    }
     
     public final void doInit(String game,int rv) 
     { throw G.Error("can't exist, rv must be long"); 
@@ -192,6 +208,7 @@ public abstract class BaseBoard implements Opcodes,Digestable,BoardProtocol
 		AR.copy(colorMap,b.colorMap);
 		doInit(b.gametype,b.randomKey);
 		AR.copy(win,b.win);
+		inevitableLoser = b.inevitableLoser;
 		whoseTurn = b.whoseTurn;
 		moveNumber = b.moveNumber;
 		permissiveReplay = b.permissiveReplay;
@@ -442,6 +459,8 @@ public abstract class BaseBoard implements Opcodes,Digestable,BoardProtocol
 	{ 
 		//Plog.log.addLog("adjust revision to ",n," old is ",revision);
 		revision = (clientRevisionLevel>=0 && clientRevisionLevel<n) ? clientRevisionLevel : n;
+		// this isn't ideal, but this is a place that's always called;
+		inevitableLoser = -1;
 		//Plog.log.addLog("new rev is ",revision);
 	}
 	boolean started = false;

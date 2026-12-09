@@ -52,6 +52,9 @@ import online.game.*;
 
 class YBoard extends RBoard<YCell> implements BoardProtocol,YConstants
 {
+	// repetition of positions can't happen in this game, so there are no draws by repetition
+	public boolean drawLess() { return(true); }
+
 	static int REVISION = 100;			// 100 represents the initial version of the game
 	
 	enum Edges 
@@ -447,11 +450,11 @@ class YBoard extends RBoard<YCell> implements BoardProtocol,YConstants
     // set the contents of a cell, and maintain the books
     public YChip SetBoard(YCell c,YChip ch)
     {	YChip old = c.chip;
-    	CellStack occupied = occupiedCells[playerIndex(ch)];
     	if(c.onBoard)
     	{
-    	if(old!=null) { chips_on_board--; occupied.QRRemove(c);emptyCells.QRPush(c);  }
-     	if(ch!=null) { chips_on_board++; emptyCells.QRRemove(c); occupied.QRPush(c); }
+    	// remove from the old owner's list, playerIndex(null) is not the owner
+    	if(old!=null) { chips_on_board--; occupiedCells[playerIndex(old)].QRRemove(c);emptyCells.QRPush(c);  }
+     	if(ch!=null) { chips_on_board++; emptyCells.QRRemove(c); occupiedCells[playerIndex(ch)].QRPush(c); }
     	}
        	c.chip = ch;
     	return(old);
@@ -660,8 +663,118 @@ class YBoard extends RBoard<YCell> implements BoardProtocol,YConstants
         	{
         		setNextPlayer(replay);
         		setNextStateAfterDone(replay);
+        		// for the user interface only, offer to resign if the opponent is securely connected
+        		if(robot==null) { setInevitableLoser(opponentIsConnected(whoseTurn),whoseTurn); }
         	}
         }
+    }
+    //
+    // true if player's opponent has a secure connection to all three edges.  Groups are
+    // joined by links with two or more shared empty cells, and reach an edge through two or
+    // more empty edge cells adjacent to the group.  Only cells not used by any other link or
+    // edge connection count, so every intrusion can be answered.  This misses larger
+    // templates, so it errs on the side of not suggesting.
+    //
+    private int linkSweep = 0;
+    boolean opponentIsConnected(int player)
+    {	int opp = nextPlayer[player];
+    	YChip color = playerChip[opp];
+    	CellStack stones = occupiedCells[opp];
+    	int nstones = stones.size();
+    	if(nstones<2) { return(false); }
+    	linkSweep++;
+    	int ngroups = 0;
+    	int groupEdges[] = new int[nstones];
+    	for(int i=0;i<nstones;i++)
+    	{	YCell c = stones.elementAt(i);
+    		if(c.linkSweep!=linkSweep) { groupEdges[ngroups] = markGroup(c,color,ngroups); ngroups++; }
+    	}
+    	int pairs[][] = new int[ngroups][ngroups];		// shared empty cells between two groups
+    	int edges[][] = new int[ngroups][3];			// empty cells on an edge adjacent to a group
+    	int privatePairs[][] = new int[ngroups][ngroups];
+    	int privateEdges[][] = new int[ngroups][3];
+    	int gs[] = new int[12];
+    	// pass 0 counts the carriers of each link and edge connection, 
+    	// pass 1 counts those carriers that are used by exactly one of them.
+    	for(int pass=0;pass<2;pass++)
+    	{
+    	for(YCell e = allCells; e!=null; e=e.next)
+    	{	if(e.topChip()!=null) { continue; }
+    		int ng = adjacentGroups(e,color,gs);
+    		int mask = e.edgeMask();
+    		if(pass==0)
+    		{	for(int i=0;i<ng;i++)
+    			{	int g = gs[i];
+    				for(int j=i+1;j<ng;j++) { pairs[g][gs[j]]++; pairs[gs[j]][g]++; }
+    				for(int b=0;b<3;b++) { if(((mask&~groupEdges[g])&(1<<b))!=0) { edges[g][b]++; }}
+    			}
+    		}
+    		else
+    		{	int uses = 0;
+    			int ug0 = -1, ug1 = -1, ub = -1;
+    			for(int i=0;i<ng;i++)
+    			{	int g = gs[i];
+    				for(int j=i+1;j<ng;j++) { if(pairs[g][gs[j]]>=2) { uses++; ug0 = g; ug1 = gs[j]; ub = -1; }}
+    				for(int b=0;b<3;b++) 
+    				{ if((((mask&~groupEdges[g])&(1<<b))!=0) && (edges[g][b]>=2)) { uses++; ug0 = g; ug1 = -1; ub = b; }
+    				}
+    			}
+    			if(uses==1)
+    			{	if(ug1>=0) { privatePairs[ug0][ug1]++; privatePairs[ug1][ug0]++; }
+    				else { privateEdges[ug0][ub]++; }
+    			}
+    		}
+    	}}
+    	// join groups with secure links, and collect the edges each set of groups reaches
+    	int root[] = new int[ngroups];
+    	for(int g=0;g<ngroups;g++) { root[g] = g; }
+    	for(int g=0;g<ngroups;g++)
+    	{	for(int h=g+1;h<ngroups;h++)
+    		{	if(privatePairs[g][h]>=2) 
+    			{ int rg = findRoot(root,g);
+    			  int rh = findRoot(root,h);
+    			  if(rg!=rh) { root[rh] = rg; }
+        	}
+        }
+    }
+    	int reach[] = new int[ngroups];
+    	for(int g=0;g<ngroups;g++)
+    	{	int m = groupEdges[g];
+    		for(int b=0;b<3;b++) { if(privateEdges[g][b]>=2) { m |= (1<<b); }}
+    		int r = findRoot(root,g);
+    		reach[r] |= m;
+    		if(reach[r]==Edges.All) { return(true); }
+    	}
+    	return(false);
+    }
+    private int findRoot(int root[],int g)
+    {	while(root[g]!=g) { g = root[g]; }
+    	return(g);
+    }
+    // mark the group containing c, return the edges it touches
+    private int markGroup(YCell c,YChip color,int group)
+    {	c.linkSweep = linkSweep;
+    	c.linkGroup = group;
+    	int mask = c.edgeMask();
+    	for(int dir=c.nAdjacentCells()-1; dir>=0; dir--)
+    	{	YCell n = c.exitTo(dir);
+    		if((n!=null) && (n.linkSweep!=linkSweep) && (n.topChip()==color)) { mask |= markGroup(n,color,group); }
+    	}
+    	return(mask);
+    }
+    // fill gs with the distinct groups adjacent to empty cell e, return the count
+    private int adjacentGroups(YCell e,YChip color,int gs[])
+    {	int ng = 0;
+    	for(int dir=e.nAdjacentCells()-1; dir>=0; dir--)
+    	{	YCell n = e.exitTo(dir);
+    		if((n!=null) && (n.topChip()==color) && (n.linkSweep==linkSweep))
+    		{	int g = n.linkGroup;
+    			boolean dup = false;
+    			for(int i=0;i<ng;i++) { if(gs[i]==g) { dup = true; }}
+    			if(!dup) { gs[ng++] = g; }
+    		}
+    	}
+    	return(ng);
     }
 
 
@@ -724,6 +837,17 @@ void doSwap(replayMode replay)
 				}
 				else 
 				{
+				switch(board_state)
+				{
+				case Puzzle:	
+					break;
+				default:
+					// drop twice in a row, undo the previous drop, as in hex.  Old game records
+					// do this, and otherwise the earlier stones stay on the board.
+					if(droppedDestStack.size()>0) { unDropObject(); } 
+					if(pickedSourceStack.size()>0) { unPickObject(); }
+					break;
+				}
 				if(pickedObject==null)
 				{
 					pickObject(src=playerCell[whoseTurn]);
@@ -1105,4 +1229,4 @@ public void ufBookkeeping(YCell dest,YChip po)
 		*/
 	}
 }
-}
+}

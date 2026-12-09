@@ -933,7 +933,7 @@ public class CarnacViewer extends CCanvas<CarnacCell,CarnacBoard> implements Car
 				{handleDoneButton(gc,doneRect,(gb.DoneState() ? ourButtonSelect : null), 
 					HighlightColor, rackBackGroundColor);
 				}
-			handleEditButton(gc,editRect,ourButtonSelect, highlight,HighlightColor, rackBackGroundColor);
+			handleEditButton(gc,0,editRect, ourButtonSelect,highlight, HighlightColor, rackBackGroundColor);
 
             if((vstate==CarnacState.TIP_OR_PASS_STATE)||(vstate==CarnacState.CONFIRM_PASS_STATE))
             {
