@@ -303,7 +303,7 @@ public class PasswordCollector extends JPanel
 		 if(lang==null) { lang = prefs.get(langKey,"english"); }
 		 if(lang==null) { lang = "english"; }
 		 language = lang = lang.toLowerCase();
-    	 prefs.put(langKey,language);
+		 if(!isGuest) { prefs.put(langKey,language); }	// guests don't save preferences
 		 s = InternationalStrings.initLanguage(lang);
 	 }
 	 private void disposeMainPanel()

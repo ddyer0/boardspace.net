@@ -652,6 +652,7 @@ private void SetMyName(String theName,boolean nomsg,String uid)
 { User me = users.primaryUser();
   String guestname=theName;
   boolean isGuest = me.isGuest=guestUID.equals(uid);
+  G.setGuestSession(isGuest);		// guests don't save preferences
   if(!nomsg) { setLobbyState(ConnectionState.MYTURN);}
   me.setPlayerClass(G.getInt(PLAYERCLASS,0));
   if(isGuest) 
@@ -2703,4 +2704,4 @@ public void ServerQuery(Session sess)
   	sess.restartable_pending=true;
   }
 }
-  }
+  }

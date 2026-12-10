@@ -653,7 +653,7 @@ public abstract class InternationalStrings implements Config
     			 		G.putGlobal(G.LANGUAGE,newl);
     			 		UserManager users = UserManager.getInstance();
     			 		users.primaryUser().setInfo(G.LANGUAGE,newl);
-    		        	prefs.put(langKey,newl);
+    		        	if(!G.isGuestSession()) { prefs.put(langKey,newl); }	// guests don't save preferences
     		        	initLanguage();
     			 		addLanguageNames(m,ev);
     			 	}
@@ -662,4 +662,4 @@ public abstract class InternationalStrings implements Config
     		 }}
     	 	return(false);
      }
-}
+}

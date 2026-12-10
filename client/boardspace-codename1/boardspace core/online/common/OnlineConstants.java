@@ -229,4 +229,7 @@ public interface OnlineConstants extends Config {
 	
 	int DEFAULTWIDTH = 620;	// also the minimum width and height
 	int DEFAULTHEIGHT = 660;
+	// the initial size of the lobby window, 3:2 landscape
+	int DEFAULTFRAMEWIDTH = 990;
+	int DEFAULTFRAMEHEIGHT = 660;
  }

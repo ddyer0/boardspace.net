@@ -2390,8 +2390,11 @@ public class TurnBasedViewer extends exCanvas implements LobbyConstants
 
 			// record this so the first screen can give a hint about moves to be made
 			try {
+			if(!G.isGuestSession())	// guests don't save preferences
+			{
 			prefs.put(loginUidKey,""+parsedUid.uid());
 			prefs.flush();
+			}
 			}
 			catch (BackingStoreException err) 
 			{ System.out.println("E "+err.toString());};

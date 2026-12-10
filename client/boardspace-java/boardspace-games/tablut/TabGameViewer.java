@@ -159,8 +159,7 @@ public class TabGameViewer extends CCanvas<TabCell,TabGameBoard> implements TabC
     {
         super.init(info,frame);
         addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
-        String type = info.getString(GameInfo.GAMENAME, Default_Tablut_Game);
-        b = new TabGameBoard(info.getString(GameInfo.GAMETYPE, type),getStartingColorMap());
+        b = new TabGameBoard(info.getString(GameInfo.GAMETYPE, Default_Tablut_Game),getStartingColorMap());
         useDirectDrawing(true);
         doInit(false);
    }
@@ -231,7 +230,14 @@ public class TabGameViewer extends CCanvas<TabCell,TabGameBoard> implements TabC
     	layout.placeTheChatAndLog(chatRect, minChatW, chatHeight,minChatW*2,3*chatHeight/2,
     						       logRect, minLogW,  minLogH,  minLogW*3/2, minLogH*3/2);
        	layout.placeTheVcr(this,minLogW,minLogW*3/2);
-       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,swapButton,b.breakthru ? passButton : null);
+       	if(b.breakthru)
+       	{
+           	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,swapButton, passButton);
+       	}
+       	else
+       	{
+           	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,swapButton);
+       	}
       	
        	if(!b.breakthru)
        	{	// breakthru has fixed rules, so no options

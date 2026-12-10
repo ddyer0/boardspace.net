@@ -206,10 +206,13 @@ public class JWSApplication implements Config,Runnable,OnlineConstants
             double sc = G.getDisplayScale();
             fx = 100;
             fy = 50;
-            fw = (int)(sc*G.getInt(FRAMEWIDTH,offlineLauncher?1000 : DEFAULTWIDTH));
-            fh = (int)(sc*G.getInt(FRAMEHEIGHT,offlineLauncher ? 700 : DEFAULTHEIGHT));
+            fw = (int)(sc*G.getInt(FRAMEWIDTH,offlineLauncher?1000 : DEFAULTFRAMEWIDTH));
+            fh = (int)(sc*G.getInt(FRAMEHEIGHT,offlineLauncher ? 700 : DEFAULTFRAMEHEIGHT));
             }
             fr.setContentPane(myL);
+            // guests always get the default size, not the size remembered from a previous 
+            // session, and don't save any preferences
+            G.setGuestSession(guestUID.equals(G.getString(lib.ConnectionManager.UID,"")));
             fr.setInitialBounds(fx,fy,fw,fh );
             fr.setVisible(true);
      	 	G.print("running "+myL);

@@ -44,6 +44,8 @@ public class StockArt extends DrawableImage<StockArt> implements Digestable{
 	static double defaultAdjust[] = {0.5,0.5,1.0};
 	/** a homepage icon */
 	static public StockArt Homepage = new StockArt("homepage.png",defaultAdjust);
+	/** an "i" for information icon, the same size and type as homepage */
+	static public StockArt Info = new StockArt("info.png",defaultAdjust);
 	
 	/** a large, semi-transparent down arrow */
 	static public StockArt DownArrow=new StockArt("downarrow",new double[]{1.1,1.1,1.0});
@@ -80,9 +82,11 @@ public class StockArt extends DrawableImage<StockArt> implements Digestable{
 	static public StockArt Dot=new StockArt("dot" ,defaultAdjust);
 	/** a pulldown arrow to mark menus */
 	static public StockArt Pulldown=new StockArt("pulldown" ,defaultAdjust);
-	static public StockArt Rules = new StockArt("rules",new double[] {0.7,0.5,1.3});
-	static public StockArt Video = new StockArt("video",new double[] {0.8,0.4,1.0});
-	static public StockArt Rankings = new StockArt("rankings",new double[]{0.6,0.5,1.3});
+	// the x,y offsets are the visual centers of the art, so the icons are centered on their
+	// drawing location and line up with their mouse sensitive areas and highlights
+	static public StockArt Rules = new StockArt("rules",new double[] {0.5,0.5,1.3});
+	static public StockArt Video = new StockArt("video",new double[] {0.5,0.48,1.0});
+	static public StockArt Rankings = new StockArt("rankings",new double[]{0.5,0.46,1.3});
 	static public StockArt Magnifier = new StockArt("magnifier",defaultAdjust);
 	static public StockArt UnMagnifier = new StockArt("unmagnifier",defaultAdjust);
 	static public StockArt PaperClip = new StockArt("paperclip-nomask",defaultAdjust);

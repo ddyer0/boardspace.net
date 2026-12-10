@@ -93,18 +93,20 @@ sub print_gamedir()
 	&finishQuery($sth);
 }
 sub print_gameparams_tag()
-{	my ($dbh,$game) = @_;
+{	my ($dbh,$game,$variation) = @_;
 	my $language = &select_language();
 	my $qgame = $dbh->quote($game);
 	my $q = "select directory_index,directory from variation where name=$qgame";
 	my $sth = &query($dbh,$q);
 	my ($num,$dir) = &nextArrayRow($sth);
+	if($variation eq '') { $variation = $game; }
+	my $qvar = $dbh->quite($variation);
 	print "<param name='permissions' value='$::applet_permissions'>\n";
 	print "<param name='gameindex' value='$num'>\n";
 	print "<param name='reviewerdir$num' value='$dir'>\n";
-	print "<param name='gamename' value='$game'>\n";
+	print "<param name='gametype' value=$qvar>\n";
 	print "<param name='rootname' value='"
-		. &trans("Offline game reviewer for #1",ucfirst($game))
+		. &trans("Offline game reviewer for #1",ucfirst($variation))
 		. "'>\n";
 	print "<param name='language' value='${language}Strings'>\n";
 
@@ -129,10 +131,12 @@ sub print_jnlp_gameparams_tag()
 	my ($num,$dir) = &nextArrayRow($sth);
 	my $variation = &param('variation');
 	if(!$variation) { $variation=$game; }
+	my $qvar = $dbh->quite($variation);
+
 	my $proto = $ENV{'REQUEST_SCHEME'};
 	print "<argument>gameindex</argument><argument>$num</argument>\n";
 	print "<argument>reviewerdir$num</argument><argument>$dir</argument>\n";
-	print "<argument>gamename</argument><argument>$variation</argument>\n";
+	print "<argument>gametype</argument><argument>$variation</argument>\n";
 	print "<argument>reviewonly</argument><argument>true</argument>\n";
 	print "<argument>protocol</argument><argument>$proto</argument>\n";
 	&finishQuery($sth);
@@ -260,12 +264,12 @@ sub print_standard_reviewer()
 	my $game = &param('game');
 	my $width = &param('width');
 	my $height= &param('height');
-	my $cgame = ucfirst($game);
-	my ($index,$dir) = &getGameDir($dbh,$game);
 	my $protocol = $ENV{'REQUEST_SCHEME'};
 	my $host = $ENV{'HTTP_HOST'};
 	my $variation=&param('variation');
 	if(!$variation) { $variation=$game; }
+	my ($index,$dir) = &getGameDir($dbh,$variation);
+	my $cgame = ucfirst($variation);
 	my $title = &trans("Review #1 games offline.  The games are archived at #2",$cgame,$dir);
 	print "<title>$title</title>\n";
 	print "<h2>$title</h2><p>";
@@ -295,7 +299,7 @@ print <<ENDBODY
                         "framewidth","$width",
 			"frameheight","$height",
                         "rootname","Offline viewer for $cgame",
-                        "gamename","$variation",
+                        "gametype","$variation",
                         );
       }
       myInit();
@@ -436,10 +440,11 @@ sub print_tag()
 		{
 		&readtrans_db($dbh);
 		my $game = &param('game');
+		my $gamevar = &param('variation');
 		my $guest = &param('guest');
 		if($tagname eq 'offlinejwsviewer') { &print_offline_jnlp($dbh,$game); }
-		elsif($tagname eq 'offlinereviewer') { &print_standard_reviewer($dbh,$game); }
-		elsif($tagname eq 'gameparams') { &print_gameparams_tag($dbh,$game); }
+		elsif($tagname eq 'offlinereviewer') { &print_standard_reviewer($dbh,$game,$gamevar); }
+		elsif($tagname eq 'gameparams') { &print_gameparams_tag($dbh,$game,$gamevar); }
 		elsif($tagname eq 'gamedir') { &print_gamedir($dbh,$game); }
 		elsif($tagname eq 'languages') { &print_language_list(); }
 		elsif($tagname eq 'countries') { &print_country_list(); }

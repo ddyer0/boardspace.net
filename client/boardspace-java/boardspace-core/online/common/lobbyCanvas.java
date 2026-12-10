@@ -34,7 +34,7 @@ import bridge.Config;
 import common.CommonConfig;
 import common.GameInfo;
 import common.GameInfo.ES;
-
+import common.GameInfoStack;
 import lib.Graphics;
 import lib.Image;
 import lib.ImageStack;
@@ -56,6 +56,7 @@ import lib.PopupManager;
 import online.common.Session.JoinMode;
 import udp.UDPService;
 import lib.Random;
+import lib.RectangleStack;
 import lib.RepaintManager.RepaintStrategy;
 import lib.ScrollArea;
 import lib.SoundManager;
@@ -106,7 +107,26 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
     private static final String ViewLobbyHelp = "view the lobby help page";
     private static final String HelpVideos = "Help Videos";
     private static final String ViewHelpVideos = "view the help videos page";
+    private static final String HomePageMessage = "Home Page";
+    private static final String ForumsMessage = "Forums";
+    private static final String TournamentsMessage = "Tournaments";
+    // the same strings as GameInfo.GameLink
+    private static final String PromoRulesHelp = "visit a web page to read the rules of the game";
+    private static final String PromoVideoHelp = "watch a \"how to play\" video";
+    private static final String PromoAboutHelp = "visit a web page to read more about the game";
+    private static final String PromoMinPlayersMessage = "(#1+ players)";	// games that need 3 or more players
+    private static final String PromoFindRoomHelp = "find a room to play this game";
+    private static final String PromoCaption = "Some of the games";
     public static final String LCStrings[] = {
+        	PromoCaption,
+        	PromoFindRoomHelp,
+        	PromoMinPlayersMessage,
+        	PromoRulesHelp,
+        	PromoVideoHelp,
+        	PromoAboutHelp,
+        	HomePageMessage,
+        	ForumsMessage,
+        	TournamentsMessage,
         	LowMemoryMessage,
         	ChatMessage,
         	ViewHelpVideos,
@@ -229,6 +249,408 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 	private Rectangle userRect = addRect("userRect");
 	private Rectangle playingRect = addRect("playingRect");
 	private Rectangle animRect = addRect("animRect");
+	private Rectangle unusedRect = addRect("unusedRect");	// blank space in compact mode, reserved for new content
+	/**
+	 * buttons that link to pages on the web site, stacked in one or two columns in the
+	 * middle zone, as many as fit.  
+	 */
+	static class SiteButton
+	{	String message;		// the label, translated when drawn
+		String url;
+		int index;			// the index in siteButtons and siteButtonRects
+		SiteButton(String m,String u,int i) { message = m; url = u; index = i; }
+	};
+	/**
+	 * a comma separated list of site buttons, supplied in the login data, in the
+	 * form label=link,label=link...  The label is translated if a translation exists.
+	 * If not supplied, the default is Home Page, Forums and Tournaments.
+	 */
+	public static final String SITEBUTTONS = "lobbylinks";
+	private static final String DEFAULTSITEBUTTONS = 
+			HomePageMessage+"="+homepageUrl
+			+","+ForumsMessage+"="+forumsUrl
+			+","+TournamentsMessage+"="+tournamentUrl;
+	private String siteButtonSpec = null;		// the spec that siteButtons was made from
+	private SiteButton siteButtons[] = new SiteButton[0];
+	private Rectangle siteButtonRects[] = new Rectangle[0];
+	private int highlightedSite = -1;			// index of the site button containing highlightedItem
+	/**
+	 * get the site buttons, rebuilt if the spec in sharedInfo has changed.
+	 */
+	private SiteButton[] getSiteButtons()
+	{	// the login data is in this lobby's sharedInfo, which isn't necessarily the current globals
+		String spec = (sharedInfo==null) ? null : sharedInfo.getString(SITEBUTTONS,null);
+		if(spec==null || "".equals(spec.trim())) { spec = DEFAULTSITEBUTTONS; }
+		if(!spec.equals(siteButtonSpec))
+		{	siteButtons = parseSiteButtons(spec);
+			Rectangle rects[] = new Rectangle[siteButtons.length];
+			for(int i=0;i<rects.length;i++) { rects[i] = new Rectangle(); }
+			siteButtonRects = rects;
+			siteButtonSpec = spec;
+		}
+		return(siteButtons);
+	}
+	/**
+	 * parse label=link,label=link...  A backslash quotes the next character, so labels
+	 * and links can contain \, and \= and \\.  Everything else is literal. Entries 
+	 * without a label or link are ignored.
+	 */
+	private static SiteButton[] parseSiteButtons(String spec)
+	{	java.util.Vector<SiteButton> buttons = new java.util.Vector<SiteButton>();
+		StringBuilder label = new StringBuilder();
+		StringBuilder link = new StringBuilder();
+		StringBuilder current = label;
+		int len = spec.length();
+		for(int i=0;i<=len;i++)
+		{	char ch = (i<len) ? spec.charAt(i) : ',';	// an extra comma ends the last entry
+			if(ch=='\\' && i+1<len)
+			{	i++;
+				current.append(spec.charAt(i));		// quoted, always literal
+			}
+			else if(ch=='=' && current==label)
+			{	current = link;						// the first unquoted = separates the label and link
+			}
+			else if(ch==',')
+			{	String lab = label.toString().trim();
+				String lnk = link.toString().trim();
+				if(!"".equals(lab) && !"".equals(lnk))
+				{	buttons.addElement(new SiteButton(lab,lnk,buttons.size()));
+				}
+				else if(!"".equals(lab) || !"".equals(lnk)) 
+				{	G.print("site button not label=link: "+lab+"="+lnk); 
+				}
+				label.setLength(0);
+				link.setLength(0);
+				current = label;
+			}
+			else { current.append(ch); }
+		}
+		SiteButton result[] = new SiteButton[buttons.size()];
+		buttons.copyInto(result);
+		return(result);
+	}
+
+	/**
+	 * the links in a game promotion box
+	 */
+	enum PromoLink
+	{	Rules(StockArt.Rules,LobbyId.highlight_promoRules,PromoRulesHelp),
+		About(StockArt.Info,LobbyId.highlight_promoAbout,PromoAboutHelp),
+		Video(StockArt.Video,LobbyId.highlight_promoVideo,PromoVideoHelp),
+		Rankings(StockArt.Rankings,LobbyId.highlight_promoRankings,ShowRankingMessage);
+		StockArt art;
+		LobbyId id;
+		String help;
+		PromoLink(StockArt a,LobbyId i,String h) { art = a; id = i; help = h; }
+		// the relative url of the link, or null if this game doesn't have one
+		String url(GameInfo g)
+		{	switch(this)
+			{
+			case Rules:	return(g.rules);
+			// an absolute path; the lobby's document base already includes the language directory
+			case About:	return(g.website==null ? null : "/"+InternationalStrings.getLanguage()+"/"+g.website);
+			case Video:	return(g.howToVideo);
+			case Rankings:	return((g.hasRankings && g.id!=null) ? standingsURL+"?game="+g.id : null);
+			default: throw G.Error("Not expecting %s",this);
+			}
+		}
+	}
+	/**
+	 * game promotion boxes fill the rest of the middle zone, below the site buttons.
+	 */
+	private RectangleStack promoRects = new RectangleStack();
+	private Rectangle promoCaptionRect = new Rectangle();	// "some of the games" above the promotion boxes
+	private static final int MAX_EMPTY_USERS = 10;	// most empty rows to show below the users
+	private int layoutUserCount = -1;				// the number of users when the layout was done
+	// the number of users shown in the user list; robots are never shown
+	private int displayedUserCount()
+	{	int n = 0;
+		User u[] = users.getUsers();
+		for(int i=0,lim=users.numberOfUsers(); i<lim; i++) 
+		{ if(u[i]!=null && !u[i].isRobot) { n++; }
+		}
+		return(n);
+	}
+	private Rectangle userSpareRect = addRect("userSpareRect");	// the space below the users, after the empty rows
+	/**
+	 * lay out site buttons (if siteButtons) and then game promotion boxes in a single column in zone,
+	 * starting at top, as many as fit.  The caption goes above the first promotion box.
+	 * @return the index of the next promotion box
+	 */
+	private void layoutZone(Rectangle zone,int top,boolean siteButtons,int hh,int margin,int helpw)
+	{	int zw = G.Width(zone);
+		int y = top+margin;
+		int bottom = G.Bottom(zone)-margin;
+		if(siteButtons)
+		{	int sbH = hh/2;
+			SiteButton buttons[] = getSiteButtons();
+			boolean twoColumns = zw>=helpw+2*margin;	// same test as the help box
+			if(twoColumns)
+			{	// two columns the same as the help box buttons. If there are an odd
+				// number, the first one is centered on a row by itself.
+				int sbW = helpw/2-margin*2;
+				int blockX = G.Left(zone)+(zw-helpw)/2;
+				int i = 0;
+				if((buttons.length&1)!=0 && y+sbH<=bottom)
+				{	G.SetRect(siteButtonRects[buttons[0].index],blockX+(helpw-sbW)/2,y,sbW,sbH);
+					y += sbH+margin;
+					i = 1;
+				}
+				for(; i+1<buttons.length && y+sbH<=bottom; i+=2)
+				{	G.SetRect(siteButtonRects[buttons[i].index],blockX+margin,y,sbW,sbH);
+					G.SetRect(siteButtonRects[buttons[i+1].index],blockX+helpw/2+margin,y,sbW,sbH);
+					y += sbH+margin;
+				}
+			}
+			else
+			{
+			int sbW = Math.min(Math.min(zw-2*margin,helpw),sbH*SINGLE_COLUMN_BUTTON_ASPECT);
+			int sbX = G.Left(zone)+(zw-sbW)/2;
+			for(SiteButton b : buttons)
+			{	if(sbW>0 && y+sbH<=bottom)
+				{	G.SetRect(siteButtonRects[b.index],sbX,y,sbW,sbH);
+					y += sbH+margin;
+				}
+			}
+			}
+		}
+		int promoH = hh*6/5;
+		int promoW = Math.min(zw-2*margin,2*helpw);
+		int promoX = G.Left(zone)+(zw-promoW)/2;
+		int captionH = lobbyHelpTitleH;
+		if(G.Height(promoCaptionRect)==0 
+				&& promoW>promoH && y+captionH+promoH<=bottom)
+		{	// the caption, only if there's room for at least one box
+			G.SetRect(promoCaptionRect,promoX,y,promoW,captionH);
+			y += captionH;
+		}
+		while(promoRects.size()<promoGames.size() && promoW>promoH && y+promoH<=bottom)
+		{	promoRects.push(new Rectangle(promoX,y,promoW,promoH));
+			y += promoH+margin;
+		}
+	}
+	
+	private int highlightedPromo = -1;		// index of the promo box containing highlightedItem
+	/**
+	 * a comma separated list of games to promote, supplied in the login data.
+	 * These come first, the rest are filled with the random daily selection.
+	 * The names are game names as known to GameInfo.findByName or findByVariation.
+	 */
+	public static final String PROMOTEDGAMES = "promotedgames";
+	private static GameInfoStack promoGames = new GameInfoStack();
+	/**
+	 * the games to promote, specified games first then a random selection, using a
+	 * sequence that is the same for all users, and changes daily (at midnight GMT)
+	 */
+	private GameInfoStack getPromoGames()
+	{	// the login data is in this lobby's sharedInfo, which isn't necessarily the current globals
+		String spec = (sharedInfo==null) ? null : sharedInfo.getString(PROMOTEDGAMES,"");
+		return(getPromoGames(spec));
+	}
+	// find a game by any of its names, ignoring case
+	private static GameInfo findPromoGame(String nm)
+	{	GameInfo g = GameInfo.findByName(nm);
+		if(g==null) { g = GameInfo.findByVariation(nm); }
+		for(int lim=GameInfo.allGames.size()-1; g==null && lim>=0; lim--)
+		{	GameInfo v = GameInfo.allGames.elementAt(lim);
+			if(nm.equalsIgnoreCase(v.variationName)
+					|| nm.equalsIgnoreCase(v.familyName)
+					|| nm.equalsIgnoreCase(v.groupName)) 
+				{ g = v; }
+		}
+		return(g);
+	}
+	private static GameInfoStack getPromoGames(String spec)
+	{
+		if(promoGames.size()==0)
+		{
+		long day = G.Date()/(24L*60*60*1000);
+
+		for(String name : G.split(spec,','))
+		{	String nm = name.trim();
+			if(!"".equals(nm))
+			{
+			GameInfo g = findPromoGame(nm);
+			if(g==null) { G.print("promoted game not found: "+nm); }
+			if(g!=null) { promoGames.pushNew(g); }
+			}
+		}
+
+		// the same list for everyone: all the live games in name order, expanded to their
+		// variations only where the variations are distinct, the same as the review rooms do.
+		Bitset<ES> types = new Bitset<ES>(ES.game,ES.unranked,ES.passandplay);
+		GameInfoStack candidates = new GameInfoStack();
+		for(GameInfo g : GameInfo.gameMenu(null,types,0))
+		{	candidates.pushNew(g);
+			String name = promoName(g);
+			GameInfo vars[] = g.variationMenu(g.gameName,types,0);	// null if the variations are trivial				
+			if(vars!=null) { for(GameInfo v : vars)
+				{ if(!promoName(v).equalsIgnoreCase(name))
+						{ candidates.pushNew(v); }
+				}
+			}
+		}
+		GameInfo variations[] = candidates.toArray();
+		Random r = new Random(day);
+		for(int i=variations.length; i>0; i--)
+		{	int j = r.nextInt(i);
+			GameInfo x = variations[j];
+			variations[j] = variations[i-1];
+			promoGames.pushNew(x);
+		}
+		//promoRects = new Rectangle[promoGames.length];
+		}
+		return promoGames;
+	}
+
+	// the name to show for a promoted game directory: the family name if this is the
+	// family's only directory, otherwise the name of the game itself
+	private static String promoName(GameInfo g)
+	{	if(g.distinctVariations) { return(g.variationName);}
+		return(g.familyName);
+	}
+	// parts of a promotion box: the icon at the left, the name and links to the right
+	private int promoPad(Rectangle r) { return(G.Height(r)/10); }
+	private Rectangle promoIconRect(Rectangle r)
+	{	int pad = promoPad(r);
+		int size = G.Height(r)-2*pad;
+		return(new Rectangle(G.Left(r)+pad,G.Top(r)+pad,size,size));
+	}
+	private Rectangle promoNameRect(Rectangle r)
+	{	int pad = promoPad(r);
+		int left = G.Right(promoIconRect(r))+pad;
+		return(new Rectangle(left,G.Top(r)+pad,G.Right(r)-pad-left,(G.Height(r)-2*pad)/2));
+	}
+	private Rectangle promoLinkRect(Rectangle r,PromoLink link)
+	{	int pad = promoPad(r);
+		Rectangle name = promoNameRect(r);
+		int size = G.Height(name);
+		int x = G.Left(name)+link.ordinal()*(size+pad);
+		return(new Rectangle(x,G.Bottom(name),size,size));
+	}
+	// true if the game has this link, and there's room for it in the box
+	private boolean promoLinkShown(Rectangle r,PromoLink link,GameInfo g)
+	{	return(link.url(g)!=null && G.Right(promoLinkRect(r,link))<=G.Right(r)-promoPad(r));
+	}
+	class PromoHit
+	{	int index;
+		GameInfo game;
+		PromoLink link;
+		PromoHit(int i,GameInfo g,PromoLink l) { index = i; game = g; link = l; }
+	}
+	private PromoHit inPromoLink(int x,int y)
+	{	GameInfoStack games = getPromoGames();
+		for(int i=0;i<promoRects.size();i++)
+		{	Rectangle r = promoRects.elementAt(i);
+			if(G.pointInRect(x,y,r))
+			{	for(PromoLink link : PromoLink.values())
+				{	if(promoLinkShown(r,link,games.elementAt(i)) && G.pointInRect(x,y,promoLinkRect(r,link)))
+					{	return(new PromoHit(i,games.elementAt(i),link));
+					}
+				}
+			}
+		}
+		return(null);
+	}
+	/**
+	 * return the index of the promotion box if x,y is on its icon or game name, otherwise -1
+	 */
+	private int inPromoGame(int x,int y)
+	{	
+		for(int i=0;i<promoRects.size();i++)
+		{	Rectangle r = promoRects.elementAt(i);
+			if(G.pointInRect(x,y,promoIconRect(r)) || G.pointInRect(x,y,promoNameRect(r))) { return(i); }
+		}
+		return(-1);
+	}
+	/**
+	 * find or make a room for the game, the same as choosing it from "select a game"
+	 */
+	private void selectPromoGame(int index)
+	{	GameInfoStack games = getPromoGames();
+		if(index>=0 && index<games.size())
+		{	GameInfo game = games.elementAt(index);
+			// find a room, but don't change the "I want to play" game
+			Session s = findOrMakeSession(game);
+			if(s!=null) { scrollToSession(s); }
+		}
+	}
+	private void drawPromos(Graphics inG,HitPoint hp)
+	{	GameInfoStack games = getPromoGames();
+		if(G.Height(promoCaptionRect)>0 && games.size()>0)
+		{	GC.setFont(inG,boldBasicFont);
+			GC.Text(inG,true,promoCaptionRect,Color.black,null,s.get(PromoCaption));
+		}
+		for(int i=0;i<promoRects.size();i++)
+		{	Rectangle r = promoRects.elementAt(i);
+			if(G.Height(r)>0)
+			{	GameInfo g = games.elementAt(i);
+				GC.fillRect(inG,Color.lightGray,r);		// same as the buttons
+				GC.frameRect(inG,Color.black,r);
+				Rectangle ir = promoIconRect(r);
+				boolean gameSelected = (highlightedItem==LobbyId.highlight_promoGame) && (highlightedPromo==i);
+				Color textColor = gameSelected ? AttColor : Color.black;
+				Image icon = g.getIcon();
+				if(icon!=null)
+				{	icon.centerImage(inG,ir);
+					GC.frameRect(inG,textColor,ir);
+				}
+				if(gameSelected)
+				{	HitPoint.setHelpText(hp,ir,s.get(PromoFindRoomHelp));
+				}
+				GC.setFont(inG,boldBasicFont);
+				String name = s.get(promoName(g));
+				Rectangle nr = promoNameRect(r);
+				if(g.minPlayers>=3)
+				{	// the player count goes on a second line
+					int h2 = G.Height(nr)/2;
+					GC.Text(inG,false,G.Left(nr),G.Top(nr),G.Width(nr),h2,textColor,null,name);
+					GC.setFont(inG,basicFont);
+					GC.Text(inG,false,G.Left(nr),G.Top(nr)+h2,G.Width(nr),G.Height(nr)-h2,textColor,null,
+							s.get(PromoMinPlayersMessage,""+g.minPlayers));
+				}
+				else
+				{	GC.Text(inG,false,nr,textColor,null,name);
+				}
+				for(PromoLink link : PromoLink.values())
+				{	if(promoLinkShown(r,link,g))
+					{	Rectangle lr = promoLinkRect(r,link);
+						Rectangle ar;	// where the art is drawn
+						switch(link)
+						{
+						case About:	// the info icon is drawn 25% smaller, centered in its space
+							{	int w = G.Width(lr)*3/4;
+								int h = G.Height(lr)*3/4;
+								ar = new Rectangle(G.centerX(lr)-w/2,G.centerY(lr)-h/2,w,h);
+							}
+							break;
+						case Rules:
+						case Video:
+						case Rankings:	ar = lr; break;
+						default: throw G.Error("Not expecting %s",link);
+						}
+						link.art.drawChip(inG,this,ar,null);
+						if((highlightedItem==link.id) && (highlightedPromo==i))
+						{	GC.frameRect(inG,AttColor,lr);
+							HitPoint.setHelpText(hp,lr,s.get(link.help));
+						}
+					}
+				}
+			}
+		}
+	}
+	private SiteButton inSiteButton(int x,int y)
+	{	for(SiteButton b : getSiteButtons())
+		{	if(G.pointInRect(x,y,siteButtonRects[b.index])) { return b; }
+		}
+		return null;
+	}
+	private static final Color chatBackgroundColor = new Color(236,242,250);	// slight blue tint
+	private static final int SINGLE_COLUMN_BUTTON_ASPECT = 5;	// max width/height of single column buttons
+	private static final int s_MINCHATWIDTH = 250;		// the narrowest chat in wide mode
+	private static final int s_MIDDLECOLUMNWIDTH = 190;	// width of the middle column in wide mode, room for one column of buttons
+	private int lobbyHelpTitleH = 0;		// height of the "getting started" title in lobbyHelpRect
+	private static final Color unusedAreaColor = new Color(215,215,215);		// light gray until filled
 
 
 	//
@@ -308,6 +730,12 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 	  highlight_setpreferred,	// set preferred game
 	  highlight_mainHelp,
 	  highlight_videoHelp,
+	  highlight_siteButton,		// site link buttons in the middle zone
+	  highlight_promoRules,		// links in the game promotion boxes
+	  highlight_promoAbout,
+	  highlight_promoVideo,
+	  highlight_promoRankings,
+	  highlight_promoGame,		// the icon or name in a game promotion box
 	  highlight_user,
 	  highlight_player1,
 	  highlight_player2,
@@ -431,48 +859,194 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 	private Rectangle frameTimeSliders = new Rectangle();
 	
 
-	public void setLocalBounds(int inX,int inY,int inWidth,int inHeight)
-	{   
-		setLocalBounds(inX,inY,inWidth,inHeight,true);
-		if(G.Width(fullRect)>inWidth)
-		{
-			setLocalBounds(inX,inY,inWidth,inHeight,false);
-		}
+	/**
+	 * the overall arrangement of the lobby.
+	 * Tall - the chat across the top, users and games below it
+	 * Wide - users and games on the left, the chat full height on the right
+	 * Compact - games full height at the right, users above the chat at the left
+	 */
+	enum LobbyLayout { Tall, Wide, Compact };
+	
+	private LobbyLayout selectLayout(int inWidth,int inHeight)
+	{
+		double rawscale = G.getDisplayScale();
+		int blockW = (int)((s_USERIMAGEWIDTH+s_PLAYINGIMAGEWIDTH+s_GAMEIMAGEWIDTH+2*DEFAULT_SCROLL_BAR_WIDTH)*rawscale);
+		// tall leaves unused space whenever the window is wider than the users+games block,
+		// so prefer compact when there's room for the block plus a middle zone wide enough
+		// for a column of help buttons (half the width of the help box), landscape or not.
+		// Compact also needs a minimal height for the user band and the chat below it.
+		int helpW = (int)((s_USERIMAGEWIDTH+s_PLAYINGIMAGEWIDTH+DEFAULT_SCROLL_BAR_WIDTH)*rawscale);
+		int minCompactH = (int)(300*rawscale);
+		boolean landscape = inWidth>inHeight;
+		// +2 for the gap at the right of the games
+		boolean compactFits = inWidth>=blockW+helpW/2+2 && inHeight>=minCompactH;
+		// wide needs extra room for the full height middle column
+		if(landscape && wideMiddleFits(inWidth)) { return LobbyLayout.Wide; }
+		if(compactFits) { return LobbyLayout.Compact; }
+		// if tall would leave too little height under the chat for a complete game box,
+		// use wide (without the middle column if there's no room for it) so the games 
+		// are full height. This uses the same chat height as tall mode.
+		int tallChatH = Math.min(inHeight/3,Math.max(inHeight/4,(int)(180*rawscale)));
+		if(inHeight-tallChatH<(int)(s_GAMEHEIGHT*rawscale)) { return LobbyLayout.Wide; }
+		return LobbyLayout.Tall;
+	}
+	/**
+	 * true if there is room in wide mode for the middle column
+	 */
+	private boolean wideMiddleFits(int inWidth)
+	{	double rawscale = G.getDisplayScale();
+		int minw = (int)(G.Width(getMinimumSize())*rawscale);
+		int midColW = (int)(s_MIDDLECOLUMNWIDTH*rawscale);
+		return(inWidth>=minw*1.6+midColW);
 	}
 	
-	private void setLocalBounds(int inX,int inY,int inWidth,int inHeight,boolean includeMiddle)
-	{
-		Dimension dim = getMinimumSize();
+	public void setLocalBounds(int inX,int inY,int inWidth,int inHeight)
+	{   
+		LobbyLayout mode = selectLayout(inWidth,inHeight);
+		boolean midColumn;
+		switch(mode)
+		{
+		case Wide:		midColumn = wideMiddleFits(inWidth); break;
+		case Compact:
+		case Tall:		midColumn = false; break;	// not used
+		default: throw G.Error("Not expecting layout %s",mode);
+		}
+		setLocalBounds(inX,inY,inWidth,inHeight,mode,true,midColumn,0);
+		switch(mode)
+		{
+		case Wide:
+			// if the chat is narrower than a game box, omit the middle column, then
+			// the playing column if that isn't enough
+			if(midColumn && wideChatTooNarrow(inWidth))
+			{	midColumn = false;
+				setLocalBounds(inX,inY,inWidth,inHeight,mode,true,midColumn,0);
+			}
+			if(wideChatTooNarrow(inWidth))
+			{
+				setLocalBounds(inX,inY,inWidth,inHeight,mode,false,midColumn,0);
+			}
+			break;
+		case Compact:
+		case Tall:
+			if(G.Width(fullRect)>inWidth)
+			{
+				setLocalBounds(inX,inY,inWidth,inHeight,mode,false,midColumn,0);
+			}
+			break;
+		default: throw G.Error("Not expecting layout %s",mode);
+		}
+	}
+	/**
+	 * in wide mode, true if the chat (at the right of the games) is narrower than a game box
+	 */
+	private boolean wideChatTooNarrow(int inWidth)
+	{	return((lobby.chatFrame==null) && (inWidth-G.Right(fullRect)<G.Width(gameRect)));
+	}
+	
+	/**
+	 * @param compactBandExtra in compact mode, the extra height taken from the chat (or given to it if negative)
+	 * 			so the middle zone is exactly the height of its contents.  This is a parameter rather than
+	 * 			a field so a layout in progress can't be affected by another one.
+	 * @param midColumn in wide mode, include the middle column between the users and the games
+	 */
+	private void setLocalBounds(int inX,int inY,int inWidth,int inHeight,LobbyLayout mode,boolean includeMiddle,boolean midColumn,int compactBandExtra)
+	{	getPromoGames();
 		double rawscale = G.getDisplayScale();
 		SCALE = rawscale;
-		int minw = (int)(G.Width(dim)*SCALE);
-		boolean wideMode = inWidth>inHeight && inWidth>=minw*1.6;
 		int playingWidth = (includeMiddle ? s_PLAYINGIMAGEWIDTH : 0);
 		int barWidth = DEFAULT_SCROLL_BAR_WIDTH;
 		{
 		double s_minw = (s_USERIMAGEWIDTH+s_GAMEIMAGEWIDTH+2*barWidth+playingWidth);
+		switch(mode)
 		{
-		int gameH = wideMode ? inHeight : inHeight*3/4;
-		if(wideMode)
+		case Wide:		if(midColumn) { s_minw += s_MIDDLECOLUMNWIDTH; } break;	// the middle column is part of the block
+		case Compact:
+		case Tall:		break;
+		default: throw G.Error("Not expecting layout %s",mode);
+		}
 		{
+		int gameH;
+		switch(mode)
+		{
+		case Wide:		gameH = inHeight; break;
+		case Compact:	gameH = inHeight; break;
+		case Tall:		gameH = inHeight*3/4; break;
+		default: throw G.Error("Not expecting layout %s",mode);
+		}
+		switch(mode)
+		{
+		case Wide:
+			{
 			double spare = inWidth-s_minw*2;
 			if(spare>0)
 			{
 				SCALE = Math.max(SCALE,Math.min(gameH/(s_GAMEHEIGHT*1.2),((spare/2+s_minw)/s_minw)));
 			}
-		}
-		else if(inWidth>s_minw)
+			// when the middle columns have already been omitted, leave a minimal width for
+			// the chat, shrinking the users and games if necessary, but not below half size
+			if(!includeMiddle && (lobby.chatFrame==null))		// the chat is in this window
+			{
+			double maxScale = (inWidth-s_MINCHATWIDTH*rawscale)/s_minw;
+			SCALE = Math.max(rawscale/2,Math.min(SCALE,maxScale));
+			}
+			}
+			break;
+		case Compact:
+			// expand, but leave at least 1/3 of the width for the chat
+			SCALE = Math.max(SCALE,Math.min(gameH/(s_GAMEHEIGHT*1.2),(inWidth*2/3)/s_minw));
+			break;
+		case Tall:
+			if(inWidth>s_minw)
 			{	// expand to fill the width, but preserve a minimim of a full game panel
 				SCALE = Math.max(SCALE,Math.min(gameH/(s_GAMEHEIGHT*1.2),inWidth/s_minw));
 			}
-		if(!includeMiddle){
-			SCALE = inWidth/s_minw;
+			break;
+		default: throw G.Error("Not expecting layout %s",mode);
+		}
+		if(!includeMiddle)
+		{	switch(mode)
+			{
+			case Wide:		break;	// the scale was already limited to leave room for the chat
+			case Compact:
+			case Tall:		SCALE = inWidth/s_minw; break;
+			default: throw G.Error("Not expecting layout %s",mode);
 			}
+		}
 		}}
 		
 		adjustFonts(SCALE/rawscale);
-		int chatHeight = (lobby.chatFrame!=null) ? 0 : wideMode ? inHeight : (inHeight > 370*SCALE)?(inHeight)/3: 180;
-		int baseY = wideMode ? 0 : chatHeight-inY;
+		boolean separateChat = lobby.chatFrame!=null;
+		int chatHeight;		// height of the chat
+		int baseY;			// top of the games
+		int userTop;		// top of the user block
+		int userBot;		// bottom of the user block
+		switch(mode)
+		{
+		case Wide:
+			chatHeight = separateChat ? 0 : inHeight;
+			baseY = 0;
+			userTop = 0;
+			userBot = inHeight;
+			break;
+		case Compact:
+			baseY = 0;
+			userTop = 0;
+			// compactBandExtra makes room for one more complete promotion box, see below
+			chatHeight = separateChat ? 0 : inHeight/3-compactBandExtra;
+			// the chat is placed 2 pixels below userBot, so the frame of the user scroll bar,
+			// drawn one pixel below its rectangle, isn't covered by the chat
+			userBot = inHeight-chatHeight-(separateChat ? 0 : 2);
+			break;
+		case Tall:
+			// 25% of the height, but never less than the minimum, so it doesn't decline as the window grows.
+			// in very short windows, no more than 1/3 so there's still room for the users and games
+			chatHeight = separateChat ? 0 : Math.min(inHeight/3,Math.max(inHeight/4,(int)(180*SCALE)));
+			baseY = chatHeight-inY;
+			userTop = baseY;
+			userBot = inHeight;
+			break;
+		default: throw G.Error("Not expecting layout %s",mode);
+		}
 		double scale = SCALE;
 		PLAYPOLYWIDTH = (int)(s_PLAYPOLYWIDTH*scale);
 		PLAYPOLYHEIGHT = (int)(s_PLAYPOLYHEIGHT*scale);
@@ -556,30 +1130,219 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 		G.SetRect(frameTimeSliders,LEFTSCROLLBARWIDTH,baseY,USERIMAGEWIDTH,10);
 		int hh = (int)(scale*65);
 		boolean newb =isNewbieOrGuest();
-		int leftY = baseY;
+		int leftY = userTop;
 		int helpw = USERIMAGEWIDTH+LEFTSCROLLBARWIDTH+PLAYINGIMAGEWIDTH;
-		G.SetRect(lobbyHelpRect,0,leftY,helpw,newb ? hh : 0);
 		int margin = hh/10;
-		
-		G.SetRect(mainHelpRect,margin,leftY+hh/3+margin,helpw/2-margin*2,newb ? hh*2/3-margin*2 : 0);
-		G.SetRect(videoHelpRect,helpw/2+margin,leftY+hh/3+margin,helpw/2-margin*2,newb ?hh*2/3-margin*2 : 0);
-		
-		if(newb) { leftY += hh; }
+		lobbyHelpTitleH = hh/3;
+		int midLeft = helpw;	// the right edge of the users and playing columns
+		int midW;		// width of the middle zone, the same as the width of unusedRect
+		switch(mode)
+		{
+		case Compact:	// whatever is left; the games are 2 pixels in from the right edge
+			midW = inWidth-GAMEIMAGEWIDTH-SCROLLBARWIDTH-2-midLeft;
+			break;
+		case Wide:		midW = midColumn ? (int)(s_MIDDLECOLUMNWIDTH*SCALE) : 0; break;
+		case Tall:		midW = 0; break;
+		default: throw G.Error("Not expecting layout %s",mode);
+		}
+		boolean helpInMiddle;
+		switch(mode)
+		{
+		case Compact:
+		case Wide:		helpInMiddle = newb && midW>=helpw/2; break;
+		case Tall:		helpInMiddle = false; break;
+		default: throw G.Error("Not expecting layout %s",mode);
+		}
+		if(helpInMiddle)
+		{	// put the getting started box in the middle zone, so the users start at the top
+			int hbw = helpw/2-margin*2;
+			int hbh = hh*2/3-margin*2;
+			int y = userTop+margin;
+			boolean twoColumns = midW>=helpw+2*margin;
+			if(twoColumns)
+			{	// centered in the middle zone
+				int x = midLeft+(midW-helpw)/2;
+				G.SetRect(lobbyHelpRect,x,y,helpw,hh);
+				G.SetRect(mainHelpRect,x+margin,y+lobbyHelpTitleH+margin,hbw,hbh);
+				G.SetRect(videoHelpRect,x+helpw/2+margin,y+lobbyHelpTitleH+margin,hbw,hbh);
+			}
+			else
+			{	// one column, the buttons stacked. The buttons are the same width as
+				// the site buttons below, so the box is wider by a margin on each side
+				int bw1 = Math.min(Math.min(midW-2*margin,helpw),(hh/2)*SINGLE_COLUMN_BUTTON_ASPECT);
+				int w;
+				switch(mode)
+				{
+				case Wide:		w = midW-2*margin; break;	// the full width of the middle column, minus margins
+				case Compact:	w = Math.min(midW,bw1+2*margin); break;
+				case Tall:		// the help box is never in the middle in tall mode
+				default: throw G.Error("Not expecting layout %s",mode);
+				}
+				int x = midLeft+(midW-w)/2;		// centered in the middle zone
+				int bx = x+(w-bw1)/2;
+				G.SetRect(lobbyHelpRect,x,y,w,lobbyHelpTitleH+2*(hbh+2*margin));
+				G.SetRect(mainHelpRect,bx,y+lobbyHelpTitleH+margin,bw1,hbh);
+				G.SetRect(videoHelpRect,bx,G.Bottom(mainHelpRect)+2*margin,bw1,hbh);
+			}
+		}
+		else
+		{
+		// the same left edge as the user list, extending across the "I want to play" column
+		// when there is one (PLAYINGIMAGEWIDTH is 0 if not), inset by margin above and below
+		int x = LEFTSCROLLBARWIDTH;
+		int y = leftY+margin;
+		int w = USERIMAGEWIDTH+PLAYINGIMAGEWIDTH;
+		G.SetRect(lobbyHelpRect,x,y,w,newb ? hh : 0);
+		G.SetRect(mainHelpRect,x+margin,y+lobbyHelpTitleH+margin,w/2-margin*2,newb ? hh*2/3-margin*2 : 0);
+		G.SetRect(videoHelpRect,x+w/2+margin,y+lobbyHelpTitleH+margin,w/2-margin*2,newb ?hh*2/3-margin*2 : 0);
+		if(newb) { leftY += hh+2*margin; }
+		}
 		G.SetRect(ownerRect,LEFTSCROLLBARWIDTH,leftY,USERIMAGEWIDTH,hh);
 		G.SetRect(animRect, 0, leftY,SCROLLBARWIDTH, SCROLLBARWIDTH);
 		leftY += hh;
 		int gheight = Math.max(1,inHeight-baseY);
-		int uheight = Math.max(1,inHeight-leftY);
-		G.SetRect(fullRect,0, baseY,USERIMAGEWIDTH+GAMEIMAGEWIDTH+SCROLLBARWIDTH+LEFTSCROLLBARWIDTH+PLAYINGIMAGEWIDTH,gheight);
+		// show at most MAX_EMPTY_USERS empty rows below the users, the space below is used
+		// for site buttons and game promotions.  
+		layoutUserCount = displayedUserCount();
+		int maxUserH = (layoutUserCount+MAX_EMPTY_USERS)*USERHEIGHT;
+		int uheight = Math.max(1,Math.min(userBot-leftY,maxUserH));
 		int ownerBot = G.Bottom(ownerRect);
 		G.SetRect(userRect, LEFTSCROLLBARWIDTH,ownerBot,USERIMAGEWIDTH,uheight);
 		G.SetRect(playingRect,USERIMAGEWIDTH+LEFTSCROLLBARWIDTH,leftY,PLAYINGIMAGEWIDTH,uheight);
-		G.SetRect(gameRect,G.Right(playingRect),baseY, GAMEIMAGEWIDTH,gheight);
+		G.SetRect(userSpareRect,0,ownerBot+uheight,helpw,Math.max(0,userBot-(ownerBot+uheight)));
+		int gameX;		// left edge of the games
+		switch(mode)
+		{
+		case Compact:	// games at the right edge, leaving a blank space between the users and the games
+			// leave 2 pixels at the right so the frame of the game scroll bar, drawn one pixel
+			// beyond its rectangle, isn't off the edge of the window
+			gameX = Math.max(G.Right(playingRect),inWidth-GAMEIMAGEWIDTH-SCROLLBARWIDTH-2);
+			break;
+		case Wide:		gameX = G.Right(playingRect)+midW; break;	// after the middle column
+		case Tall:		gameX = G.Right(playingRect); break;
+		default: throw G.Error("Not expecting layout %s",mode);
+		}
+		G.SetRect(gameRect,gameX,baseY, GAMEIMAGEWIDTH,gheight);
+		G.SetRect(fullRect,0, baseY,G.Right(gameRect)+SCROLLBARWIDTH,gheight);
+		switch(mode)
+		{
+		case Compact:	// between the users and the games, above the chat
+		case Wide:		// between the users and the games, full height
+			G.SetRect(unusedRect,G.Right(playingRect),userTop,G.Left(gameRect)-G.Right(playingRect),userBot-userTop);
+			break;
+		case Tall:		G.SetRect(unusedRect,0,0,0,0); break;
+		default: throw G.Error("Not expecting layout %s",mode);
+		}
+		{	// site buttons and game promotions
+			G.SetRect(promoCaptionRect,0,0,0,0);
+			for(Rectangle r : siteButtonRects) { G.SetRect(r,0,0,0,0); }
+			promoRects.clear();
+			switch(mode)
+			{
+			case Compact:
+			case Wide:
+				// the middle zone has the site buttons and promotions, below the help box if it
+				// is there; the space below the users has more promotions
+				layoutZone(unusedRect,helpInMiddle ? G.Bottom(lobbyHelpRect) : G.Top(unusedRect),
+										true,hh,margin,helpw);
+				if(promoRects.size()>0 && G.Height(userSpareRect)>0)
+				{	// extend the user list so the boxes below it line up with the boxes 
+					// in the middle zone
+					int pitch = G.Height(promoRects.elementAt(0))+margin;
+					int spareTop = G.Top(userSpareRect);
+					int boxY = G.Top(promoRects.elementAt(0));
+					while(boxY<spareTop+margin) { boxY += pitch; }
+					int extend = Math.min(boxY-margin-spareTop,G.Height(userSpareRect));
+					G.SetHeight(userRect,G.Height(userRect)+extend);
+					G.SetHeight(playingRect,G.Height(playingRect)+extend);
+					G.SetRect(userSpareRect,G.Left(userSpareRect),spareTop+extend,
+								G.Width(userSpareRect),G.Height(userSpareRect)-extend);
+				}
+				{
+				int before = promoRects.size();
+				layoutZone(userSpareRect,G.Top(userSpareRect),false,hh,margin,helpw);
+				if(promoRects.size()==before && G.Height(userSpareRect)>0)
+				{	// no room for a promotion box below the users, extend the user list all the way down
+					int extra = G.Height(userSpareRect);
+					G.SetHeight(userRect,G.Height(userRect)+extra);
+					G.SetHeight(playingRect,G.Height(playingRect)+extra);
+					G.SetRect(userSpareRect,G.Left(userSpareRect),G.Bottom(userSpareRect),G.Width(userSpareRect),0);
+				}
+				}
+				break;
+			case Tall:
+				// the space below the users is the middle column
+				layoutZone(userSpareRect,G.Top(userSpareRect),true,hh,margin,helpw);
+				break;
+			default: throw G.Error("Not expecting layout %s",mode);
+			}
+			switch(mode)
+			{
+			case Compact:
+				if(!separateChat && (compactBandExtra==0))
+				{	// the middle zone should be exactly the height of its contents; the
+					// other boxes are aligned relative to it.  If the blank space below the
+					// contents is less than half a promotion box (with the caption if it's the
+					// first), grow the chat to absorb it.  Otherwise shrink the chat to make room
+					// for one more complete box, unless that would make the chat too small.
+					// Then do the layout again.
+					int promoH = hh*6/5;			// as in layoutZone
+					int promoW = Math.min(G.Width(unusedRect)-2*margin,2*helpw);
+					int lastBottom = helpInMiddle ? G.Bottom(lobbyHelpRect) : G.Top(unusedRect);
+					boolean hasPromo = false;
+					for(Rectangle r : siteButtonRects) { if(G.Height(r)>0) { lastBottom = Math.max(lastBottom,G.Bottom(r)); }}
+					for(Rectangle r : promoRects) 
+					{ if(G.Height(r)>0 && G.Left(r)>=G.Left(unusedRect)) 
+						{ hasPromo = true;
+						  lastBottom = Math.max(lastBottom,G.Bottom(r)); 
+						}
+					}
+					int exact = lastBottom+margin-userBot;		// <=0, the blank space as a negative
+					int cell = (hasPromo ? 0 : lobbyHelpTitleH)+promoH+margin;	// the height of one more box
+					int needed = exact+cell;					// the extra space for one more box
+					int minChat = Math.max(inHeight/5,(int)(100*SCALE));
+					boolean shrink = (promoW>promoH) 			// boxes fit horizontally
+									&& (-exact*2 >= cell)		// at least half a cell is blank
+									&& (needed>0) 
+									&& (chatHeight-needed)>=minChat;
+					int adjust = shrink ? needed : exact;		// shrink the chat, or grow it
+					// adjust is never 0 here, so the second pass won't try again
+					//G.print("compact layout h="+inHeight+" userBot="+userBot+" chat="+chatHeight+" last="+lastBottom
+					//		+" hasPromo="+hasPromo+" exact="+exact+" needed="+needed+" minChat="+minChat+" adjust="+adjust);	// debug
+					if(exact<0 && adjust!=0)		// there is blank space below the contents
+					{	setLocalBounds(inX,inY,inWidth,inHeight,mode,includeMiddle,midColumn,adjust);
+						return;
+					}
+				}
+				break;
+			case Wide:
+			case Tall:	break;
+			default: throw G.Error("Not expecting layout %s",mode);
+			}
+		}
 
-		if(theChat!=null && (lobby.chatFrame==null))
+		if(theChat!=null && !separateChat)
 			{ 
-			  int chatX = wideMode ? G.Right(gameRect)+SCROLLBARWIDTH : inX;
-			  theChat.setFrameBounds(chatX,inY,inWidth-chatX-2,chatHeight);  
+			theChat.setBackgroundColor(chatBackgroundColor);
+			switch(mode)
+			{
+			case Wide:
+				{
+				int chatX = G.Right(gameRect)+SCROLLBARWIDTH;
+				theChat.setFrameBounds(chatX,inY,inWidth-chatX-2,chatHeight);
+				}
+				break;
+			case Compact:
+				//G.print("compact final h="+inHeight+" extra="+compactBandExtra+" userBot="+userBot);	// debug
+				// 2 pixels below the users, so the frame of the user scroll bar, drawn one
+				// pixel below its rectangle, isn't covered by the chat
+				theChat.setFrameBounds(inX,inY+userBot+2,G.Left(gameRect)-inX,inHeight-userBot-2);
+				break;
+			case Tall:
+				theChat.setFrameBounds(inX,inY,inWidth-inX-2,chatHeight);
+				break;
+			default: throw G.Error("Not expecting layout %s",mode);
+			}
 			}
 		
     	int nusercopies = G.Height(userRect)/USERHEIGHT+2;
@@ -620,11 +1383,13 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 	private void drawOtherUsers(Graphics inG,HitPoint hp) 
 	{ 
 	  Shape sh = GC.getClip(inG);
-	  UserScrollArea.drawScrollBar(inG);
 	  GC.setColor(inG,lightBGgray);
 	  GC.fillRect(inG,userRect);
 	  GC.setColor(inG, Color.gray);
 	  GC.fillRect(inG, playingRect);
+	  // draw the scroll bar after filling userRect, because its frame extends
+	  // one pixel to the right, into userRect
+	  UserScrollArea.drawScrollBar(inG);
 	  drawWantToPlay(inG);
 	  GC.frameRect(inG, Color.black, playingRect);
 	  GC.translate(inG,G.Left(userRect),G.Top(userRect));
@@ -805,15 +1570,15 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 		int top = G.Top(ownerRect);
 		int h = G.Height(ownerRect);
 		int aw = w-h/4;
-		GC.fillRect(g,Color.blue,left,top,w,h);
-		GC.frameRect(g, Color.black, left,top,w,h);
-		GC.Text(g, true, left+h/10, top, w-h/5, h/3,Color.yellow,null,s.get(WantToPlayMessage));
+		GC.fillRect(g,rose,left,top,w,h);		// same color as an idle game room
+		GC.frameRect(g,Color.black,left,top,w,h);
+		GC.Text(g, true, left+h/10, top, w-h/5, h/3,Color.black,null,s.get(WantToPlayMessage));
 		
 		User my = users.primaryUser();
 		GameInfo preferred = my.preferredGame;
 		boolean selected = highlightedItem == LobbyId.highlight_setpreferred;
 		String name = preferred!=null ? preferred.familyName : SelectGameMessage;
-		Color color = selected ? AttColor : Color.lightGray;
+		Color color = selected ? AttColor : Color.black;
 		int tleft =  left+h/20;
 		int tw = GC.Text(g, true,tleft, top+h/3,aw,h*2/3,color,null,s.get(name));
 		StockArt.Pulldown.draw(g,this,selected?2*h/6:3*h/12,tleft+aw/2+tw/2+h/10,top+2*h/3,"");
@@ -828,8 +1593,8 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 			int w = G.Width(lobbyHelpRect);
 			GC.fillRect(inG,Color.green,lobbyHelpRect);
 			GC.frameRect(inG,Color.black,lobbyHelpRect);
-			GC.setFont(inG,FontManager.getFont(largeBoldFont(),h/4));
-			GC.Text(inG,true,l,t,w,h/3,Color.black,null,s.get(GettingStarted));
+			GC.setFont(inG,FontManager.getFont(largeBoldFont(),lobbyHelpTitleH*3/4));
+			GC.Text(inG,true,l,t,w,lobbyHelpTitleH,Color.black,null,s.get(GettingStarted));
 			
 			{
 			boolean selected = highlightedItem == LobbyId.highlight_mainHelp;
@@ -857,8 +1622,25 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 	
 		}
 	}
+	private void drawSiteButtons(Graphics inG,HitPoint hp)
+	{	GC.setFont(inG,boldBasicFont);
+		for(SiteButton b : getSiteButtons())
+		{	Rectangle r = siteButtonRects[b.index];
+			if(G.Height(r)>0)
+			{
+			boolean selected = (highlightedItem == LobbyId.highlight_siteButton) && (highlightedSite==b.index);
+			Color color = selected ? AttColor : Color.black;
+			GC.handleRoundButton(inG,0,r,null,
+					TextChunk.create(s.get(b.message)),color,
+					Color.black,Color.white,
+					selected ? bsBlue : Color.lightGray);
+			}
+		}
+	}
 	private void drawOwner(Graphics inG,HitPoint hp) 
 	  {	drawLobbyHelp(inG,hp);
+	    drawSiteButtons(inG,hp);
+	    drawPromos(inG,hp);
 	    GC.setFont(inG,basicFont);
 	    FontMetrics myFM = GC.getFontMetrics(inG);
 	    int lineH = myFM.getHeight();
@@ -870,9 +1652,9 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 	    int widthOwner = G.Width(ownerRect);
 	    int heightOwner = G.Height(ownerRect);
 	    int bottomOwner = topOwner+heightOwner;
-	    GC.setColor(inG,Color.blue);
-	    if (lobbyState == ConnectionState.IDLE) {  GC.setColor(inG,Color.gray); }
-	    GC.fillRect(inG,ownerRect);
+	    // same color as an idle game room, with a border
+	    GC.fillRect(inG,(lobbyState == ConnectionState.IDLE) ? Color.gray : rose,ownerRect);
+	    GC.frameRect(inG,Color.black,ownerRect);
 	    GC.setColor(inG,Color.white);
 	      {
 	       GC.fillRect(inG,leftOwner,bottomOwner-lineH,widthOwner,lineH);
@@ -893,7 +1675,8 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 		        :my.publicName;
 		    String msg = (sessn == null)? name : s.get(InRoomMessage,name,""+sessn.gameIndex);
 			GC.setFont(inG,boldBasicFont);
-	        GC.Text(inG,true,leftOwner,topOwner,widthOwner,heightOwner-lineH,my.playerNameColor(),null,msg);
+	        // the player class colors are pale, meant for a dark background, so use black on the room color
+	        GC.Text(inG,true,leftOwner,topOwner,widthOwner,heightOwner-lineH,Color.black,null,msg);
 	    }
 	    
 	  //add the number of players
@@ -1940,7 +2723,9 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 	    startPoly = poly;
 	  }
 	  public void drawCanvas(Graphics offGC,boolean complete,HitPoint hp)
-	  {		
+	  {		// the user list height depends on the number of users
+	  		if(users!=null && displayedUserCount()!=layoutUserCount) { doNullLayout(); }
+
 	  		if(complete) { fillUnseenBackground(offGC); }
 	  		int xp = getScrollXPos();
 	  		int yp = getScrollYPos();
@@ -1949,6 +2734,8 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 		    GC.setColor(offGC,getBackground());
 		    GC.fillRect(offGC,fullRect);
 	  		GC.translate(offGC,-xp,-yp);		    
+		    if(G.Width(unusedRect)>0) { GC.fillRect(offGC,unusedAreaColor,unusedRect); }
+		    if(G.Height(userSpareRect)>0) { GC.fillRect(offGC,unusedAreaColor,userSpareRect); }
 		    drawGames(offGC,hp);
 		    drawOwner(offGC,hp);
 		    drawOtherUsers(offGC,hp); 
@@ -2474,6 +3261,19 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 	    	  URL u = G.getUrl(videoHelpUrl,true);
 	    	  G.showDocument(u);
 	      }
+	      else if(inSiteButton(ex,ey)!=null)
+	      {
+	    	  URL u = G.getUrl(inSiteButton(ex,ey).url,true);
+	    	  G.showDocument(u);
+	      }
+	      else if(inPromoLink(ex,ey)!=null)
+	      {	  PromoHit hit = inPromoLink(ex,ey);
+	    	  URL u = G.getUrl(hit.link.url(hit.game),true);
+	    	  G.showDocument(u);
+	      }
+	      else if(inPromoGame(ex,ey)>=0)
+	      {	  selectPromoGame(inPromoGame(ex,ey));
+	      }
 	      else if(inSetPreferredGame(ex,ey))
 	      	{ Session sess = Sessions[0];
 	      	  sess.setMode(Session.Mode.Review_Mode,false,false); 
@@ -2627,6 +3427,20 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 		else if(G.pointInRect(ex,ey,videoHelpRect))
 		{
 			highlightedItem = LobbyId.highlight_videoHelp;
+		}
+		else if(inSiteButton(ex,ey)!=null)
+		{
+			highlightedItem = LobbyId.highlight_siteButton;
+			highlightedSite = inSiteButton(ex,ey).index;
+		}
+		else if(inPromoLink(ex,ey)!=null)
+		{	PromoHit hit = inPromoLink(ex,ey);
+			highlightedItem = hit.link.id;
+			highlightedPromo = hit.index;
+		}
+		else if(inPromoGame(ex,ey)>=0)
+		{	highlightedItem = LobbyId.highlight_promoGame;
+			highlightedPromo = inPromoGame(ex,ey);
 		}
 		else
 		{

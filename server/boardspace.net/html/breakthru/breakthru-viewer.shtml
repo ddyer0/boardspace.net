@@ -8,7 +8,7 @@
 </head>
 <body style="background-image: url(/images/background-image.jpg);">
 <br>
-<!--#include virtual="/cgi-bin/applettag.cgi?tagname=offlinereviewer&game=breakthru&width=830&height=600" -->
+<!--#include virtual="/cgi-bin/applettag.cgi?tagname=offlinereviewer&game=tablut&variation=breakthru&width=830&height=600" -->
 <br>
 </body>
 </html>

@@ -1749,6 +1749,12 @@ public static void setGlobals(ExtendedHashtable e)
 }
 public static boolean DEBUG = false;
 public static boolean debug() { return DEBUG; }
+private static boolean guestSession = false;
+/**
+ * set when the user is logged in as a guest.  Guests don't save any preferences.
+ */
+public static void setGuestSession(boolean v) { guestSession = v; }
+public static boolean isGuestSession() { return guestSession; }
 private static boolean once = false;
 public static void setDebugOnce() { once = true; }
 public static boolean debugOnce() { boolean o = once; once = false; return(o); }

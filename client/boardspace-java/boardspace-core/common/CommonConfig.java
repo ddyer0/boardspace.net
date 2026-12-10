@@ -67,7 +67,7 @@ public interface CommonConfig extends UniversalConstants {
 	static final String editURL = "/cgi-bin/edit.cgi";
 	static final String getPicture = "/cgi-bin/tlib/getpicture.cgi";
 	static final String uploadPicture = defaultProtocol + "//boardspace.net/english/pictureupload.html";
-	static final String homepageUrl = "/english/links-page.shtml";
+	static final String homepageUrl = "/";
 	static final String recoverPasswordUrl = "/cgi-bin/lost_password.cgi";
 	static final String messagesUrl = "/cgi-bin/messageboard.cgi";
 	static final String forumsUrl = "/BB/";
@@ -167,7 +167,7 @@ public interface CommonConfig extends UniversalConstants {
 		   Default(String v) { value = v; }
 		   private static void save(Default name,String v)
 		   {
-			   prefs.put("Defaults_"+name.name(),v);
+			   if(!G.isGuestSession()) { prefs.put("Defaults_"+name.name(),v); }	// guests don't save preferences
 		   }
 		   public static boolean getBoolean(Default n)
 		   {	

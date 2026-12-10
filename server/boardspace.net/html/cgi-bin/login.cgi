@@ -197,6 +197,8 @@ $guestnameout$feat
 claudeapi=$::claudeapi
 claudemodel=$::claudemodel
 enablescroll=$::enablescroll
+promotedgames=$::promotedgames
+lobbylinks=$::lobbylinks
 final=true
 ");
 	my $cs = &simplecs($msg);

@@ -59,6 +59,8 @@ $java_error_panic_level=12;
 # this makes a table appear on the login page
 $top_players_per_row=5;
 $top_players_columns=10;
+$promotedgames="breakthru,gyges,amazons";
+$lobbylinks="Boardspace Web Site=/,Forums=/BB/,Tournaments=/cgi-bin/tournament-signup.cgi";
 @top_player_variations = 
     ('breakthrough','breakthru','amazons','gomoku','hexade','bug','dameo','slither','bugs','pendulum','matrx', 'circle','epaminondas','manhattan','honeycomb','trench','trike','sprint','meridians','ordo','tumbleweed','crosswordle','viticulture','tamsk','havannah','iro','euphoria','kingscolor','dayandnight','mijnlieff','imagine','stymie','y','jumbulaya','wyps','crosswords','blackdeath','pushfight','kulami','mbrane','blooms','qe','twixt','barca','tintas','magnet','lyngk','hive', 'tammany','sixmaking','morris','stac','chess','checkers','proteus','majorities','carnac',
      'modx','veletas','ponte','morelli','gounki','gyges','zertz','yinsh','dvonn', 'tzaar', 'gipf',
