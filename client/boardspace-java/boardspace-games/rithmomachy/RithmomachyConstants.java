@@ -62,6 +62,7 @@ public interface RithmomachyConstants
     	PickedStack,
     	LeftNumber,
     	RightNumber,
+    	ToggleEye,
     	;
    }
     static final int White_Chip_Index = 0;

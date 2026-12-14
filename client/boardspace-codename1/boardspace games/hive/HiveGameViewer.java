@@ -642,6 +642,10 @@ public class HiveGameViewer extends CCanvas<HiveCell,HiveGameBoard> implements H
                 //{ StockArt.SmallO.draw(gc,this,(int)cellSize,xpos,ypos,null); }
                 //GC.setColor(gc,Color.green);
                 //GC.Text(gc,""+cell.tarjanDisc+"+"+cell.tarjanLow,xpos,ypos);
+                if(cell==gb.stunned && gb.immuneToPillbug())
+                {
+                	StockArt.RedPin.draw(gc,this,cellSize,xpos,ypos-cellSize/3,null);
+                }
                  }
                  else {
                   	if(hitpoint && cell.closestPointToCell(ourTurnSelect, cellSize,

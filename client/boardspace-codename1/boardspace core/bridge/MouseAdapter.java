@@ -304,6 +304,10 @@ public class MouseAdapter
 			  addSystemActionListener(); 
 			}
 	}
+	public void removeListSelectionListener(ListSelectionListener m)
+	{
+		if(listSelectionListeners!=null) { listSelectionListeners.remove(m); }
+	}
 	public void addMouseListener(MouseListener m)
 	{	
 		if(mouseListeners==null) { mouseListeners = new Vector<MouseListener>(); }

@@ -128,7 +128,7 @@ public variation gamevariation = variation.hive;
     public HivePiece pickedObject = null;
     public HiveCell pickedSource = null;
     public HiveCell droppedDest = null;
-    private HiveCell stunned = null;	// piece stunned by being moved by an original pillbug, or moved at all with the new pillbug
+    public HiveCell stunned = null;	// piece stunned by being moved by an original pillbug, or moved at all with the new pillbug
     private HiveCell prestun = null;	// piece just moved, will be considered stunned next turn
     
     
@@ -2308,7 +2308,26 @@ boolean addPillbugEnemyFlips(CommonMoveStack all,HiveCell c,HivePiece bug)
 	}
 	return(false); 
 }
+public boolean immuneToPillbug()
+{
+	HiveCell c = stunned;
+	if(c!=null && (board_state!=HiveState.GAMEOVER_STATE) && c.height()==1)
+	{
+	HivePiece moved = c.topChip();
+	for(int dir = 0; dir<CELL_FULL_TURN;dir++)
+	{
+		HiveCell adj = c.exitTo(dir);
+		HivePiece top = adj!=null ? adj.topChip() : null;
+		if(top!=null 
 
+				&& top.type==PieceType.PILLBUG 
+				&& ((moved.color!=top.color) || (top.color==playerColor(whoseTurn))))
+		{
+			return true;
+		}
+	}}
+	return false;
+}
 public void verifyMoves(CommonMoveStack mv)
 {	CellStack occupied = new CellStack();
 	CommonMoveStack moves = new CommonMoveStack();
@@ -2620,4 +2639,4 @@ int smallHexDist(char x1c, int y1, char x2c, int y2) {
  	}
 
  
-}
+}

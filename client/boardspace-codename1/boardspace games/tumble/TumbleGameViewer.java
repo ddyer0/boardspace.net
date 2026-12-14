@@ -36,6 +36,8 @@ import lib.GameLayoutManager;
 import lib.HitPoint;
 import lib.LFrameProtocol;
 import lib.StockArt;
+import lib.TextButton;
+import lib.Toggle;
 import lib.Tokenizer;
 
 
@@ -55,6 +57,16 @@ public class TumbleGameViewer extends CCanvas<TumbleCell,TumbleBoard> implements
     private Color reviewModeBackground = new Color(220,165,200);
     private Color HighlightColor = new Color(0.2f, 0.95f, 0.75f);
     private Color rackBackGroundColor = new Color(194,175,148);
+    private Color rackIdleColor = new Color(174,155,128);
+    private Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
+    // the eye controls the display of available moves, as in chess
+    private Toggle eyeRect = new Toggle(this,"eye",
+			StockArt.NoEye,TumbleId.ToggleEye,NoeyeExplanation,
+			StockArt.Eye,TumbleId.ToggleEye,EyeExplanation
+			);
     private Color boardBackgroundColor = new Color(220,165,155);
     
  
@@ -104,6 +116,7 @@ public class TumbleGameViewer extends CCanvas<TumbleCell,TumbleBoard> implements
     public void init(ExtendedHashtable info,LFrameProtocol frame)
     {	enableAutoDone = true;
         super.init(info,frame);
+        addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
 
         zoomRect = addSlider(TileSizeMessage,s.get(StackHeightMessage),TumbleId.ZoomSlider);
         zoomRect.min=MIN_CHIP_SCALE;
@@ -178,7 +191,7 @@ public class TumbleGameViewer extends CCanvas<TumbleCell,TumbleBoard> implements
     	layout.placeTheChatAndLog(chatRect, minChatW, chatHeight,minChatW*2,3*chatHeight/2,logRect,
     			minLogW, minLogH, minLogW*3/2, minLogH*3/2);
     	layout.placeTheVcr(this,minLogW,minLogW*3/2);
-       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneRect,editRect,repRect);
+       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,repRect);
        	layout.placeRectangle(logoRect, minLogH, minLogH,BoxAlignment.Edge);
  
     	Rectangle main = layout.getMainRectangle();
@@ -208,7 +221,7 @@ public class TumbleGameViewer extends CCanvas<TumbleCell,TumbleBoard> implements
     	//
         int stateY = boardY-stateH/2;
         int stateX = boardX;
-        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,noChatRect);
+        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,numberMenu,eyeRect,noChatRect);
         
     	G.SetRect(boardRect,boardX,boardY,boardW,boardH);
     	if(rotate)
@@ -301,6 +314,9 @@ public class TumbleGameViewer extends CCanvas<TumbleCell,TumbleBoard> implements
        	double yscale = zoomRect.value;
      	boolean dolift = doLiftAnimation();
      	int dotsize = Math.max(2,SQUARESIZE/15);
+     	boolean showMoves = eyeRect.isOnNow();
+     	boolean moving = gb.movingObjectIndex()>=0;
+     	numberMenu.clearSequenceNumbers();
   
      	//
         // now draw the contents of the board and anything it is pointing at
@@ -312,9 +328,9 @@ public class TumbleGameViewer extends CCanvas<TumbleCell,TumbleBoard> implements
      	while(cells.hasMoreElements())
        	{	
      		TumbleCell cell = cells.nextElement();
-            boolean isADest = dests.get(cell)!=null;
             int ypos = top - gb.cellToY(cell);
             int xpos = left + gb.cellToX(cell);
+            numberMenu.saveSequenceNumber(cell,xpos,ypos);
             String kk = cell.isAKing ? "K " : ""; 
             if((cell.chipIndex>1) && (dolift || (yscale<=(MIN_CHIP_SCALE+0.01))))
             {	kk += cell.chipIndex;
@@ -328,11 +344,21 @@ public class TumbleGameViewer extends CCanvas<TumbleCell,TumbleBoard> implements
             		highlight.awidth = SQUARESIZE/2;
             		highlight.spriteColor = Color.red;
             		}
-	            if(isADest) 
-	            {GC.cacheAACircle(gc,xpos+dotsize,ypos,dotsize,Color.red,Color.gray,true);
-	            }
         	}
-
+     	if(showMoves)
+     	{	// the eye shows where the moving stack can go, or which stacks can move.
+     		// drawn after all the stacks, so the stacks don't cover the markers
+     		Enumeration<TumbleCell>marks = gb.getIterator(Itype.RLTB);
+     		while(marks.hasMoreElements())
+     		{	TumbleCell cell = marks.nextElement();
+     			if(moving ? (dests.get(cell)!=null) : gb.LegalToHitBoard(cell))
+     			{	int ypos = top - gb.cellToY(cell);
+     				int xpos = left + gb.cellToX(cell);
+     				GC.cacheAACircle(gc,xpos+dotsize,ypos,dotsize,Color.red,Color.gray,true);
+     			}
+     		}
+     	}
+     	numberMenu.drawSequenceNumbers(gc,SQUARESIZE*2/3,labelFont,labelColor);
     }
     
 	
@@ -350,6 +376,8 @@ public class TumbleGameViewer extends CCanvas<TumbleCell,TumbleBoard> implements
     public void drawAuxControls(Graphics gc,HitPoint highlight)
     {  DrawLiftRect(gc,highlight);
        DrawReverseMarker(gc,reverseRect,highlight);
+       eyeRect.activateOnMouse = true;
+       eyeRect.draw(gc,highlight);
     
     }
     //
@@ -395,8 +423,7 @@ public class TumbleGameViewer extends CCanvas<TumbleCell,TumbleBoard> implements
 		if (vstate != TumbleState.PUZZLE_STATE)
         {
 			if(!planned && !autoDoneActive()) 
-			{ handleDoneButton(gc,doneRect,(gb.DoneState() ? select : null), 
-					HighlightColor, rackBackGroundColor);
+			{ doneButton.show(gc,messageRotation,gb.DoneState() ? select : null);
 			}
 			handleEditButton(gc,messageRotation,editRect,select, highlight, HighlightColor, rackBackGroundColor);
          }
@@ -426,6 +453,8 @@ public class TumbleGameViewer extends CCanvas<TumbleCell,TumbleBoard> implements
     {	
  
         handleExecute(b,mm,replay);
+        // record where the boundaries in move numbers lie
+        numberMenu.recordSequenceNumber(b.activeMoveNumber());
         startBoardAnimations(replay,b.animationStack,SQUARESIZE,MovementStyle.Stack);
 
         if(replay.animate) { playSounds((TumbleMovespec)mm); }
@@ -523,6 +552,9 @@ private void playSounds(TumbleMovespec m)
         default:
         	throw G.Error("Hit Unknown: %s", hitObject);
         	
+        case ToggleEye:
+        	eyeRect.toggle();
+        	break;
         case ReverseViewButton:
        	 { boolean v = !b.reverseY(); b.setReverseY(v); reverseOption.setState(v); }
        	 generalRefresh();
@@ -638,5 +670,9 @@ private void playSounds(TumbleMovespec m)
     	}
         return(super.handleDeferredEvent(target,command));
      }
+
+	public int getLastPlacement() {
+		return b.lastPlacedIndex;
+	}
 }
 

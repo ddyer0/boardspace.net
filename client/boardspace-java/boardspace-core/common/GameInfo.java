@@ -721,7 +721,7 @@ synchronized(allGames) {
 			new double[]{0.45,0.01},
 			"morris.MorrisViewer","/english/about_morris.html","about_morris.html",
 			"/morris/english/morris-video.html",
-			true, WhiteOverRed));
+			true, WhiteOverBlack));
 	}
 	// capturing games
 	{ GameInfo g = put(new GameInfo(10,ES.game,30,"CA",CapturingGames,"Cannon","Cannon",
@@ -2592,6 +2592,15 @@ synchronized(allGames) {
 				tclass,"/breakthru/english/rules.html","about_breakthru.html",
 				null,false, GoldOverSilver));
 		m.distinctVariations = true;
+		
+		// Breakthru (Alex Randolph, 3M 1965) as a variation of tablut, with fixed options. Directory 137 and "BU" must be added to the variation table
+		m = put(new GameInfo(735,ES.game,137,"BU",CapturingGames,"Breakthru","Breakthru",
+				OneBotPlus,
+				new double[]{0.1,0.01},
+				tclass,"/breakthru/english/rules.html","about_breakthru.html",
+				null,false, GoldOverSilver));
+		m.distinctVariations = true;
+
 	}	
 
 	//put(new GameInfo(740,ES.test,32,"TI",TerritoryGames,"Tajii","Tajii",

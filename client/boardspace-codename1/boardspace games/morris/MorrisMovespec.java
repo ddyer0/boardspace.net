@@ -18,7 +18,12 @@ package morris;
 
 import online.game.*;
 
+import com.codename1.ui.Font;
+
 import lib.G;
+import lib.Text;
+import lib.TextChunk;
+import lib.TextGlyph;
 import lib.Tokenizer;
 import lib.ExtendedHashtable;
 
@@ -52,6 +57,7 @@ public class MorrisMovespec extends commonMove implements MorrisConstants
 	int from_row; // for from-to moves, the source row
     char to_col; // for from-to moves, the destination column
     int to_row; // for from-to moves, the destination row
+    MorrisChip chip = null;	// the chip being moved, for the game log icons
     public MorrisMovespec() // default constructor
     {
     }
@@ -117,6 +123,7 @@ public class MorrisMovespec extends commonMove implements MorrisConstants
         to.from_col = from_col;
         to.from_row = from_row;
         to.source = source;
+        to.chip = chip;
      }
 
     public commonMove Copy(commonMove to)
@@ -190,6 +197,43 @@ public class MorrisMovespec extends commonMove implements MorrisConstants
         }
     }
 
+	// the glyph reserves the width of "xxx", and the stone is drawn at 0.9 of that,
+	// centered in the reserved space, so it doesn't overlap the text on either side
+	static double chipScale[] = {1.2,0.9,0.0,-0.5};
+    private Text icon(commonCanvas v,Object... msg)
+    {
+    	Text m = TextChunk.create(G.concat(msg));
+    	if(chip!=null)
+    	{
+    		m = TextChunk.join(TextGlyph.create("xxx", chip, v,chipScale),
+    					m);
+    	}
+    	return(m);
+    }
+    /* construct a move string for the game log, with icons for the stones */
+    public Text shortMoveText(commonCanvas v,Font f)
+    {
+        switch (op)
+        {
+        case MOVE_PICKB:
+            return (icon(v,from_col,from_row," -"));
+		case MOVE_DROPB:
+            return (TextChunk.create(G.concat(" ",to_col,to_row)));	// the pick already has the stone
+        case MOVE_DROP:
+        case MOVE_PICK:
+            return (icon(v,""));
+        case MOVE_CAPTURE:
+        	return (icon(v,"x ",from_col,from_row));
+        case MOVE_RACK_BOARD:
+        	return (icon(v,to_col,to_row));
+        case MOVE_BOARD_BOARD:
+        	return (icon(v,from_col,from_row,"-",to_col,to_row," "));
+        case MOVE_DONE:
+            return (TextChunk.create(""));
+        default:
+        	return (TextChunk.create(D.findUniqueTrans(op)));
+        }
+    }
     /* construct a move string for this move.  These are the inverse of what are accepted
     by the constructors, and are also human readable */
     public String shortMoveString()

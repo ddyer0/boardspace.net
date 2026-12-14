@@ -81,7 +81,8 @@ public interface KingsColorConstants
     	BoardLocation,
     	Captured,
     	Reverse,
-    	EmptyBoard,;
+    	EmptyBoard,
+    	ToggleEye,;
     	KingsColorChip chip;
     	static public ColorId find(String s)
     	{	

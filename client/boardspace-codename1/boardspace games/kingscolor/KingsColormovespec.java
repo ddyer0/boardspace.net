@@ -177,7 +177,7 @@ public class KingsColormovespec
     }
 
     private Text icon(commonCanvas v,Object... msg)
-    {	double chipScale[] = {1,1.5,-0.2,-0.5};
+    {	double chipScale[] = {1,2,-0.2,-0.25};
     	Text m = TextChunk.create(G.concat(msg));
     	if(chip!=null)
     	{

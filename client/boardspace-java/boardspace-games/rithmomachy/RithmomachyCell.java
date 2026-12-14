@@ -17,14 +17,36 @@
 package rithmomachy;
 
 import lib.*;
+import online.game.PlacementProvider;
 import online.game.stackCell;
 
 class CellStack extends OStack<RithmomachyCell>
 {
 	public RithmomachyCell[] newComponentArray(int n) { return(new RithmomachyCell[n]); }
 }
-public class RithmomachyCell extends stackCell<RithmomachyCell,RithmomachyChip> implements RithmomachyConstants
+public class RithmomachyCell extends stackCell<RithmomachyCell,RithmomachyChip> implements RithmomachyConstants,PlacementProvider
 {
+	int lastPlaced = -1;				// sequence number when a stack was last placed here
+	int lastEmptied = -1;				// sequence number when a stack last left here
+	int lastCaptured = -1;				// sequence number when something was captured here
+	RithmomachyChip lastContents = null;	// the piece that was captured, for the ghost display
+	public int getLastPlacement(boolean empty) {
+		return empty ? lastEmptied : lastPlaced;
+	}
+	public void copyFrom(RithmomachyCell ot)
+	{	super.copyFrom(ot);
+		lastPlaced = ot.lastPlaced;
+		lastEmptied = ot.lastEmptied;
+		lastCaptured = ot.lastCaptured;
+		lastContents = ot.lastContents;
+	}
+	public void reInit()
+	{	super.reInit();
+		lastPlaced = -1;
+		lastEmptied = -1;
+		lastCaptured = -1;
+		lastContents = null;
+	}
 	public RithmomachyChip[] newComponentArray(int n) { return(new RithmomachyChip[n]); }
 	// constructor
 	public RithmomachyCell(char c,int r) 

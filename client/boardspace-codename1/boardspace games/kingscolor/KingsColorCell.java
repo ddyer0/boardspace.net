@@ -38,8 +38,29 @@ class CellStack extends OStack<KingsColorCell>
  */
 public class KingsColorCell
 	//this would be stackCell for the case that the cell contains a stack of chips 
-	extends stackCell<KingsColorCell,KingsColorChip>	
+	extends stackCell<KingsColorCell,KingsColorChip>	implements PlacementProvider
 {	
+	int lastPlaced = -1;				// sequence number when a piece was last placed here
+	int lastEmptied = -1;				// sequence number when a piece last left here
+	int lastCaptured = -1;				// sequence number when a piece was captured here
+	KingsColorChip lastContents = null;	// the piece that was captured, for the ghost display
+	public int getLastPlacement(boolean empty) {
+		return empty ? lastEmptied : lastPlaced;
+	}
+	public void copyFrom(KingsColorCell ot)
+	{	super.copyFrom(ot);
+		lastPlaced = ot.lastPlaced;
+		lastEmptied = ot.lastEmptied;
+		lastCaptured = ot.lastCaptured;
+		lastContents = ot.lastContents;
+	}
+	public void reInit()
+	{	super.reInit();
+		lastPlaced = -1;
+		lastEmptied = -1;
+		lastCaptured = -1;
+		lastContents = null;
+	}
 	int sweep_counter;				// the sweep counter for which blob is accurate
 	public GridColor gridColor;		// the 3-color grid of this cell	
 	public boolean wall = false;		// true if this is part of the castle wall

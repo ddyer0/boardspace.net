@@ -18,6 +18,7 @@ package tumble;
 import lib.OStack;
 import lib.Random;
 
+import online.game.PlacementProvider;
 import online.game.stackCell;
 import online.game.cell;
 
@@ -25,8 +26,23 @@ class CellStack extends OStack<TumbleCell>
 {
 	public TumbleCell[] newComponentArray(int n) { return(new TumbleCell[n]); }
 }
-public class TumbleCell extends stackCell<TumbleCell,TumbleChip> implements TumbleConstants
+public class TumbleCell extends stackCell<TumbleCell,TumbleChip> implements TumbleConstants,PlacementProvider
 {	public TumbleChip[] newComponentArray(int n) { return(new TumbleChip[n]); }
+	int lastPlaced = -1;			// sequence number when a tumble last ended here
+	int lastEmptied = -1;			// sequence number when a stack was last moved from here
+	public int getLastPlacement(boolean empty) {
+		return empty ? lastEmptied : lastPlaced;
+	}
+	public void copyFrom(TumbleCell ot)
+	{	super.copyFrom(ot);
+		lastPlaced = ot.lastPlaced;
+		lastEmptied = ot.lastEmptied;
+	}
+	public void reInit()
+	{	super.reInit();
+		lastPlaced = -1;
+		lastEmptied = -1;
+	}
 	// constructor
 	public boolean isAKing = false;
 	

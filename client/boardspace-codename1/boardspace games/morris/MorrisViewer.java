@@ -41,6 +41,7 @@ import lib.InternationalStrings;
 import lib.LFrameProtocol;
 import lib.StockArt;
 import lib.Toggle;
+import lib.TextButton;
 import lib.Tokenizer;
 
 import static morris.MorrisMovespec.*;
@@ -58,6 +59,11 @@ public class MorrisViewer extends CCanvas<MorrisCell,MorrisBoard> implements Mor
     private Color HighlightColor = new Color(0.2f, 0.95f, 0.75f);
     private Color rackBackGroundColor = new Color(194,175,148);
     private Color boardBackgroundColor = new Color(220,165,155);
+    private Color rackIdleColor = new Color(174,155,128);
+    private Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
     
  
     // private state
@@ -99,6 +105,10 @@ public class MorrisViewer extends CCanvas<MorrisCell,MorrisBoard> implements Mor
     	int players_in_game = Math.max(2,info.getInt(OnlineConstants.PLAYERS_IN_GAME,2));
     	enableAutoDone = true;
     	super.init(info,frame);
+        addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
+    	// the board cells are small, so make the "show numbers" arrows heavier
+    	numberMenu.lineWidthMultiplier = 0.12;
+    	numberMenu.arrowWidthMultiplier = 0.45;
        	// 
     	// for games that require some random initialization, the random key should be
     	// captured at this point and passed to the the board init too.
@@ -161,7 +171,7 @@ public class MorrisViewer extends CCanvas<MorrisCell,MorrisBoard> implements Mor
        	// ground the size of chat and logs in the font, which is already selected
     	// to be appropriate to the window size
     	int fh = standardFontSize();
-    	int minLogW = fh*15;	
+    	int minLogW = fh*22;	
        	int minChatW = fh*35;	
         int minLogH = fh*10;	
         int buttonW = fh*8;
@@ -182,9 +192,9 @@ public class MorrisViewer extends CCanvas<MorrisCell,MorrisBoard> implements Mor
         // place the chat and log automatically, preferring to place
     	// them together and not encroaching on the main rectangle.
     	layout.placeTheChatAndLog(chatRect, minChatW, chatHeight,minChatW*2,3*chatHeight/2,
-    						       logRect, minLogW,  minLogH,  minLogW*3/2, minLogH*3/2);
+    						       logRect, minLogW,  minLogH,  minLogW	, minLogH*3/2);
     	layout.placeTheVcr(this,minLogW,minLogW*3/2);
-       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneRect,editRect,repRect);
+       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,repRect);
 
         layout.placeDrawGroup(FontManager.getFontMetrics(standardPlainFont()),acceptDrawRect,declineDrawRect);
         layout.placeRectangle(bannerRect,buttonW*3,buttonW/2,buttonW*5,5*buttonW/2,BoxAlignment.Top,false);
@@ -215,7 +225,7 @@ public class MorrisViewer extends CCanvas<MorrisCell,MorrisBoard> implements Mor
     	//
         int stateY = boardY-stateH/4;
         int stateX = boardX;
-        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,eyeRect,noChatRect);
+        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,numberMenu,eyeRect,noChatRect);
     	G.SetRect(boardRect,boardX,boardY,boardW,boardH);
     	
     	// goal and bottom ornaments, depending on the rendering can share
@@ -343,11 +353,13 @@ public class MorrisViewer extends CCanvas<MorrisCell,MorrisBoard> implements Mor
         // but this iterator still draws everything in the correct order for occlusion
         // and shadows to work correctly.
      	MorrisCell hitCell = null;
+     	numberMenu.clearSequenceNumbers();
     	for(MorrisCell cell = gb.allCells; cell!=null; cell = cell.next)
     	{
         	{ 
             int ypos = G.Bottom(brect) - gb.cellToY(cell);
             int xpos = G.Left(brect) + gb.cellToX(cell);
+            numberMenu.saveSequenceNumber(cell,xpos,ypos);
             boolean canHitNow = gb.legalToHitBoard(cell,targets);
             HitPoint hitNow = canHitNow ? highlight : null;
             if( cell.drawStack(gc,this,hitNow,SQUARESIZE,xpos,ypos,0,0.1,null)) 
@@ -358,6 +370,14 @@ public class MorrisViewer extends CCanvas<MorrisCell,MorrisBoard> implements Mor
             {
             	StockArt.SmallO.draw(gc,this,SQUARESIZE,xpos,ypos,null);
             }
+            if((cell.topChip()==null)
+            		&& cell.lastContents!=null 
+            		&& cell.lastCaptured>0
+            		&& numberMenu.getVisibleNumber(cell.lastCaptured)>0)
+            {	// ghost of a captured stone
+            	cell.lastContents.draw(gc,this,SQUARESIZE*2/3,xpos,ypos,null);
+            	StockArt.SmallX.draw(gc,this,SQUARESIZE,xpos,ypos,null);
+            }
             if(cell==last)
             {
             	StockArt.Dot.draw(gc,this,SQUARESIZE,xpos,ypos,null);
@@ -365,6 +385,7 @@ public class MorrisViewer extends CCanvas<MorrisCell,MorrisBoard> implements Mor
             //StockArt.SmallO.drawChip(gc,this,SQUARESIZE,xpos,ypos,null);
         	}
     	}
+    	numberMenu.drawSequenceNumbers(gc,SQUARESIZE*2/3,labelFont,labelColor);
     	if(hitCell!=null)
     	{
     		highlight.arrow =hasMovingObject(highlight)
@@ -426,8 +447,7 @@ public class MorrisViewer extends CCanvas<MorrisCell,MorrisBoard> implements Mor
 		if (vstate != MorrisState.Puzzle)
         {
 			if(!planned && !autoDoneActive())
-				{handleDoneButton(gc,doneRect,(gb.DoneState() ? select : null), 
-					HighlightColor, rackBackGroundColor);
+				{doneButton.show(gc,messageRotation,gb.DoneState() ? select : null);
 				}
 			handleEditButton(gc,messageRotation,editRect,select,highlight, HighlightColor, rackBackGroundColor);
                 }
@@ -462,6 +482,8 @@ public class MorrisViewer extends CCanvas<MorrisCell,MorrisBoard> implements Mor
      public boolean Execute(commonMove mm,replayMode replay)
     {	 
         handleExecute(b,mm,replay);
+        // record where the boundaries in move numbers lie
+        numberMenu.recordSequenceNumber(b.activeMoveNumber());
         startBoardAnimations(replay,b.animationStack,SQUARESIZE,MovementStyle.Chained);
         if(replay.animate) { playSounds(mm); }
  
@@ -812,5 +834,9 @@ private void playSounds(commonMove m)
             setComment(comments);
         }
     }
+
+	public int getLastPlacement() {
+		return b.lastPlacedIndex;
+	}
 }
 

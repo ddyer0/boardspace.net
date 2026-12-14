@@ -65,6 +65,11 @@ public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameCon
     static final Color RingOutlineColor = new Color(136, 216, 240);//128, 183, 195);
     static final Color RingTextColor = Color.black;
     static final Color rackBackGroundColor = new Color(153, 217, 228);
+    static final Color rackIdleColor = new Color(133, 197, 208);
+    static final Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
     static final Color boardBackgroundColor = new Color(210, 238, 255);
     static final Color chatColor = new Color(243, 248, 255);
     
@@ -105,6 +110,7 @@ public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameCon
     {   
     	enableAutoDone = true;
         super.init(info,frame);
+        addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
         MouseColors = zMouseColors;
         MouseDotColors = zMouseDotColors;
         b = new GameBoard(info.getString(GameInfo.GAMETYPE, "zertz").toLowerCase(),GameBoard.REVISION);
@@ -169,7 +175,7 @@ public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameCon
        	Rectangle rack = rackRects[1];
        	G.copy(swapButton,rack);
     	layout.placeTheVcr(this,vcrw,vcrw*3/2);
-     	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneRect,editRect);
+     	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect);
      	if(reviewOnly || (b.variation==Zvariation.Zertz_h))
     		{ layout.placeRectangle(variationRect, vcrw, vcrw/4,BoxAlignment.Edge);
     		}
@@ -554,8 +560,7 @@ public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameCon
         if (vstate != ZertzState.PUZZLE_STATE)
         {
 			if(!planned)
-				{handleDoneButton(gc,messageRotation, doneRect,(bd.DoneState() ? buttonSelect : null), 
-					HighlightColor, rackBackGroundColor);
+				{doneButton.show(gc,messageRotation,bd.DoneState() ? buttonSelect : null);
 				}
 			handleEditButton(gc,messageRotation,editRect,buttonSelect,selectPos, HighlightColor, rackBackGroundColor);
 

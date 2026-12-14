@@ -34,6 +34,7 @@ import lib.GameLayoutManager;
 import lib.HitPoint;
 
 import lib.TextButton;
+import lib.Toggle;
 import lib.Tokenizer;
 import lib.LFrameProtocol;
 import lib.StockArt;
@@ -57,7 +58,11 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
     private Color GridColor = Color.black;
     private Color chatBackgroundColor = new Color(255,230,230);
     private Color rackBackGroundColor = new Color(225,192,182);
-    private Color rackActiveColor = new Color(245,212,202);
+
+    // button colors, warm grays to go with the gray background tile (avg 191,187,186)
+    private Color buttonColor = new Color(222,218,215);
+    private Color buttonIdleColor = new Color(200,196,193);
+    private Color buttonIdleTextColor = new Color(110,110,110);
   
     // private state
     private KingsColorBoard bb = null; //the board from which we are displaying
@@ -73,9 +78,14 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
     private Rectangle chipRects[] = addZoneRect("chip",2);
     private Rectangle captured[] = addRect("cap",2);
     private Rectangle reverseViewRect = addRect("reverse");
+    // the eye controls the display of available moves, as in chess
+    private Toggle eyeRect = new Toggle(this,"eye",
+			StockArt.NoEye,ColorId.ToggleEye,NoeyeExplanation,
+			StockArt.Eye,ColorId.ToggleEye,EyeExplanation
+			);
     
  	private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
-			HighlightColor, rackActiveColor, rackBackGroundColor);
+			HighlightColor, buttonColor, buttonIdleColor,Color.black,buttonIdleTextColor);
 	
 /**
  * this is called during initialization to load all the images. Conventionally,
@@ -272,7 +282,7 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
         int stateY = boardY;
         int stateX = boardX;
         int stateH = fh*5/2;
-        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,noChatRect);
+        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,numberMenu,eyeRect,noChatRect);
     	G.SetRect(boardRect,boardX,boardY,boardW,boardH);
     	
     	
@@ -444,7 +454,8 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
     	Hashtable<KingsColorCell,KingsColormovespec> secondary = null;
     	KingsColorCell dest = gb.getDest();
     	KingsColorCell src = gb.getSource();
-    	if(!moving)
+    	boolean showMoves = eyeRect.isOnNow();
+    	if(!moving && showMoves)
     	{
     	KingsColorCell close = gb.closestCell(highlight,boardRect);
     	if(close!=null && (close!=src))
@@ -455,12 +466,14 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
     	}}
     	int top = G.Bottom(brect);
     	int left = G.Left(brect);
+    	numberMenu.clearSequenceNumbers();
     	for(Enumeration<KingsColorCell> cells = gb.getIterator(Itype.TBLR); 
     				cells.hasMoreElements();)
     	{
     		KingsColorCell cell = cells.nextElement();
         	int ypos = top - gb.cellToY(cell);
             int xpos = left + gb.cellToX(cell);
+            numberMenu.saveSequenceNumber(cell,xpos,ypos);
             boolean canHit = gb.legalToHitBoard(cell,targets);
             if(cell.drawStack(gc,this,canHit?highlight:null,CELLSIZE,xpos,ypos,0,0.1,0.1,null))
             		{
@@ -468,7 +481,7 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
                 	highlight.awidth = CELLSIZE;
             }
             boolean isSource = (cell==src) ;
-            if( (moving && (targets.get(cell)!=null)) || (cell==dest) || isSource )
+            if( (moving && showMoves && (targets.get(cell)!=null)) || (cell==dest) || isSource )
             {
             	StockArt.SmallO.draw(gc,this,isSource ? CELLSIZE*3/2 : CELLSIZE*2/3,xpos,ypos,null);
             }
@@ -476,8 +489,17 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
             {
             	StockArt.SmallX.draw(gc,this,isSource ? CELLSIZE : CELLSIZE/2,xpos,ypos,null);
             }
+            if((cell.topChip()==null)
+        			&& cell.lastContents!=null 
+        			&& cell.lastCaptured>0
+        			&& numberMenu.getVisibleNumber(cell.lastCaptured)>0)
+            {	// ghost of a captured piece
+            	cell.lastContents.draw(gc,this,CELLSIZE*2/3,xpos,ypos,null);
+            	StockArt.SmallX.draw(gc,this,CELLSIZE,xpos,ypos,null);
+            }
    		
     	}
+    	numberMenu.drawSequenceNumbers(gc,CELLSIZE*2/3,labelFont,labelColor);
     }
     boolean prerotated = false;
    public int getAltChipset()
@@ -558,7 +580,7 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
     	   if(planned && gb.whoseTurn==player)
     	   {
     		   handleDoneButton(gc,doneRects[player],(gb.DoneState() ? buttonSelect : null), 
-   					HighlightColor, rackBackGroundColor);
+   					HighlightColor, buttonColor);
     	   }
        	   pl.setRotatedContext(gc, selectPos,true);
        	}
@@ -576,12 +598,12 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
 				{
 				doneButton.show(gc,messageRotation,gb.DoneState() ? buttonSelect : null);
 				}
-			handleEditButton(gc,messageRotation,editRect,buttonSelect,selectPos,HighlightColor, rackBackGroundColor);
+			handleEditButton(gc,messageRotation,editRect,buttonSelect,selectPos,HighlightColor, buttonColor);
         }
 
 		// if the state is Puzzle, present the player names as start buttons.
 		// in any case, pass the mouse location so tooltips will be attached.
-        drawPlayerStuff(gc,(state==KingsColorState.Puzzle),buttonSelect,HighlightColor,rackBackGroundColor);
+        drawPlayerStuff(gc,(state==KingsColorState.Puzzle),buttonSelect,HighlightColor,buttonColor);
   
  
         // draw the avatars
@@ -594,6 +616,8 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
         goalAndProgressMessage(gc,nonDragSelect,Color.black,s.get(VictoryCondition),progressRect, goalRect);
             //      DrawRepRect(gc,pl.displayRotation,Color.black,b.Digest(),repRect);
         DrawReverseMarker(gc,reverseViewRect,selectPos,ColorId.Reverse);      
+        eyeRect.activateOnMouse = true;
+        eyeRect.draw(gc,selectPos);
         
         // draw the vcr controls, last so the pop-up version will be above everything else
         drawVcrGroup(nonDragSelect, gc);
@@ -611,6 +635,8 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
      public boolean Execute(commonMove mm,replayMode replay)
     {	
         handleExecute(bb,mm,replay);
+        // record where the boundaries in move numbers lie
+        numberMenu.recordSequenceNumber(bb.activeMoveNumber());
         
         /**
          * animations are handled by a simple protocol between the board and viewer.
@@ -828,6 +854,9 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
             {
             	throw G.Error("Hit Unknown object " + hitObject);
             }
+        	break;
+        case ToggleEye:
+        	eyeRect.toggle();
         	break;
         case Reverse:
         	{ boolean v = !bb.reverseY(); bb.setReverseY(v); 
@@ -1057,5 +1086,9 @@ public class KingsColorViewer extends CCanvas<KingsColorCell,KingsColorBoard> im
         }
     }
 
+
+	public int getLastPlacement() {
+		return bb.lastPlacedIndex;
+	}
 }
 

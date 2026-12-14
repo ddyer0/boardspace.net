@@ -97,6 +97,13 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
   	private StateStack robotState = new StateStack();
   	private IStack robotCapture = new IStack();
   	
+  	// bookkeeping for the move numbering display
+  	int lastPlacedIndex = 1;
+  	int previousLastPlaced = 0;
+  	int previousLastEmptied = 0;
+  	int previousLastCaptured = 0;
+  	MorrisChip previousLastContents = null;
+  	
     CellStack occupiedCells[] = new CellStack[2];	// cells occupied, per color
    
 	// factory method
@@ -215,6 +222,11 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
         lastDrawMove = from_b.lastDrawMove;
         unresign = from_b.unresign;
         repeatedPositions = from_b.repeatedPositions;
+        lastPlacedIndex = from_b.lastPlacedIndex;
+        previousLastPlaced = from_b.previousLastPlaced;
+        previousLastEmptied = from_b.previousLastEmptied;
+        previousLastCaptured = from_b.previousLastCaptured;
+        previousLastContents = from_b.previousLastContents;
         if(G.debug()) { sameboard(from_b); }
     }
     public void doInit(String gtype,long rv)
@@ -288,6 +300,11 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
 	    robotDepth = 0;
 	    robotState.clear();
 	    robotCapture.clear();
+	    lastPlacedIndex = 1;
+	    previousLastPlaced = 0;
+	    previousLastEmptied = 0;
+	    previousLastCaptured = 0;
+	    previousLastContents = null;
 	    whoseTurn = FIRST_PLAYER_INDEX;
 		playerColor[FIRST_PLAYER_INDEX]=MorrisId.White_Chip_Pool;
 		playerColor[SECOND_PLAYER_INDEX]=MorrisId.Black_Chip_Pool;
@@ -415,9 +432,20 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
 			case BoardLocation: 
 				MorrisChip ch = pickedObject = dr.removeTop();
 				occupiedCells[playerIndex(ch)].remove(dr,false); 
+				dr.lastPlaced = previousLastPlaced;
+				lastPlacedIndex--;
 				break;
 			case White_Captured:
 			case Black_Captured:
+				{
+				pickedObject = dr.removeTop();
+				MorrisCell src = getSource();
+				if((src!=null) && src.onBoard)
+				{	// undo the capture ghost
+					src.lastCaptured = previousLastCaptured;
+					src.lastContents = previousLastContents;
+				}}
+				break;
 			case White_Chip_Pool:	// treat the pools as infinite sources and sinks
 			case Black_Chip_Pool:	
 				pickedObject = dr.removeTop();
@@ -440,6 +468,7 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
     		case BoardLocation: 
     				ps.addChip(po);
     				occupiedCells[playerIndex(po)].push(ps);
+    				ps.lastEmptied = previousLastEmptied;
     				break;
     		case White_Captured:
     		case Black_Captured:
@@ -464,9 +493,24 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
 			c.addChip(pickedObject);
 			occupiedCells[playerIndex(pickedObject)].push(c);
 	       	lastDest[whoseTurn]=c;
+	       	previousLastPlaced = c.lastPlaced;
+	       	c.lastPlaced = lastPlacedIndex;
+	       	lastPlacedIndex++;
 			break;
 		case White_Captured:
 		case Black_Captured:
+			{
+			MorrisCell src = getSource();
+			if((src!=null) && src.onBoard)
+			{	// a capture, leave a ghost of the captured stone
+				previousLastCaptured = src.lastCaptured;
+				previousLastContents = src.lastContents;
+				src.lastCaptured = lastPlacedIndex;
+				src.lastContents = pickedObject;
+			}
+			c.addChip(pickedObject);
+			}
+			break;
 		case White_Chip_Pool:
 		case Black_Chip_Pool:	
 			c.addChip(pickedObject);
@@ -488,6 +532,8 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
 		case BoardLocation: 
 			MorrisChip ch = pickedObject = c.removeTop();
 			occupiedCells[playerIndex(ch)].remove(c,false);
+			previousLastEmptied = c.lastEmptied;
+			c.lastEmptied = lastPlacedIndex;
 			break;
 		case Black_Captured:
 		case White_Captured:
@@ -663,6 +709,7 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
     {	MorrisCell src = getSource();
     	MorrisCell dest = getDest();
     	if((src!=null)&&(dest!=null)&&!(src.onBoard && dest.onBoard)) { lastProgressMove = moveNumber; }
+    	lastPlacedIndex++;
      	acceptPlacement();
      	switch(board_state)
      	{
@@ -701,6 +748,7 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
 	    	MorrisCell dest = getCell(m.source,'@',0);
 	    	MorrisCell src = getCell(MorrisId.BoardLocation,m.from_col,m.from_row);
 	    	pickObject(src);
+	    	m.chip = pickedObject;
 			dropObject(dest); 
 			if(replay.animate)
 			{
@@ -716,6 +764,7 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
         	MorrisCell src = getCell(m.source,'@',0);
         	MorrisCell dest = getCell(MorrisId.BoardLocation,m.to_col,m.to_row);
         	pickObject(src);
+        	m.chip = pickedObject;
     		dropObject(dest); 
     		if(replay.animate)
 			{
@@ -732,6 +781,7 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
         		MorrisCell src = getCell(MorrisId.BoardLocation, m.from_col, m.from_row);
         		MorrisCell dest = getCell(MorrisId.BoardLocation,m.to_col,m.to_row);
         		pickObject(src);
+        		m.chip = pickedObject;
         		dropObject(dest); 
         		if(replay.animate)
         			{
@@ -760,6 +810,7 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
             	else
             		{
             		MorrisCell src = getSource();
+            		m.chip = pickedObject;
             		dropObject(c);
             		setNextStateAfterDrop();
             		if(replay==replayMode.Single)
@@ -783,6 +834,7 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
         		}
         	else 
         		{ pickObject(getCell(MorrisId.BoardLocation, m.from_col, m.from_row));
+        		  m.chip = pickedObject;
         		  switch(board_state)
         		  {	default: throw G.Error("Not expecting pickb in state %s",board_state);
         		  	case Play:
@@ -819,6 +871,7 @@ class MorrisBoard extends squareBoard<MorrisCell> implements BoardProtocol,Morri
         	}
         	else {
             pickObject(c);
+            m.chip = pickedObject;
             setNextStateAfterPick();
         	}}
             break;

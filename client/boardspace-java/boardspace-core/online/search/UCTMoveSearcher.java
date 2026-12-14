@@ -178,6 +178,11 @@ public class UCTMoveSearcher extends CommonDriver
 		 */
 		public boolean dead_child_optimization = true;
 		/**
+		 * if true, when there is only one move, return it without searching.  Puzzle
+		 * analysis turns this off, because it needs the value of the move.
+		 */
+		public boolean single_choice_optimization = true;
+		/**
 		 * if true, removing hopeless children is based on visit counts rather than
 		 * win rate.  This ought to be correct, as the selection of the best child
 		 * is also based on visit count.
@@ -427,7 +432,9 @@ public class UCTMoveSearcher extends CommonDriver
 			switch(moves.size())
 			{
 			case 0:	throw G.Error("No moves");
-			case 1: return(moves.pop());
+			case 1: 
+				if(single_choice_optimization) { return(moves.pop()); }
+				break;
 			default:
 				break;
 			}}

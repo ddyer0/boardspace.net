@@ -16,10 +16,10 @@
  */
 package hive;
 
-import lib.Bitset;
-import lib.G;
 import lib.InternationalStrings;
 import lib.OStack;
+import lib.Bitset;
+import lib.G;
 import lib.CellId;
 
 import online.game.BaseBoard.BoardState;

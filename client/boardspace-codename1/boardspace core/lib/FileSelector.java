@@ -930,6 +930,9 @@ public class FileSelector extends FullscreenPanel
         {	if("ok".equals(command))
         	{
             initDir((currentSource.currentZip != null) ? currentSource.currentZip : currentSource.filePaneDir);
+            // if nothing matched here, and the words have a date or an exact game name,
+            // look for the game in the archives.
+            if(gameList.getItemCount()==0) { smartSearch(filterField.getText()); }
         	}
         }
         else if (target == dirField)
@@ -985,6 +988,259 @@ public class FileSelector extends FullscreenPanel
 
     public boolean exit = false;
     
+    //
+    // smart search, to find game records within the archives.  Game records are named
+    // like AA-player1-player2-2020-09-14-2153.sgf.  Older records are collected into
+    // zip archives named like games-Aug-23-2020.zip, either in the game directory itself
+    // or in archive-2020 subdirectories.  An archive contains the games played before
+    // the date in its name, so the archive that ought to contain a game is the first one
+    // made on or after the date of the game.
+    //
+    // a date as it appears in game names, 2020-09-14
+    private static String nameDate(long date)
+    {	return new BSDate(date).DateString().substring(0,10);
+    }
+    
+    /**
+     * the exact name of a game record in the search words, or null.  A word is a game
+     * name if it ends with .sgf, or if it starts with something other than a date
+     * and contains a date, as in AA-guest-WeakBot-2020-09-14-2153.  The .sgf is removed.
+     */
+    public static String exactName(String words[])
+    {	for(String w : words)
+    	{	if(w.toLowerCase().endsWith(".sgf")) { return w.substring(0,w.length()-4); }
+    		int dash = w.indexOf('-');
+    		if(dash>0 
+    				&& !w.toLowerCase().endsWith(".zip")
+    				&& G.isLetter(w.charAt(0))
+    				&& !BSDate.isMonth(w.substring(0,dash)) 
+    				&& BSDate.containsDate(w)) { return w; }
+    	}
+    	return null;
+    }
+    // game names end with the date and time, yyyy-mm-dd-hhmm, after the player 
+    // names, which could be numbers or month names.
+    private static long gameNameDate(String name)
+    {	int idx = name.length();
+    	for(int i=0;i<4 && idx>0;i++) { idx = name.lastIndexOf('-',idx-1); }
+    	return BSDate.simpleDateParse(name.substring(idx+1),0);
+    }
+    
+    // a zip archive and its date
+    private class ArchiveZip
+    {	URL url;
+    	String name;
+    	long date;
+    	ArchiveZip(URL u,String n,long d) { url = u; name = n; date = d; }
+    }
+    private static String dirName(String name)
+    {	return name.endsWith("/") ? name.substring(0,name.length()-1) : name;
+    }
+    // the year of an archive-2020 directory, or 0
+    private static int archiveYear(String name)
+    {	String n = dirName(name);
+    	if(n.startsWith("archive-"))
+    	{	try { return Integer.parseInt(n.substring(8)); }
+    		catch (NumberFormatException e) { }
+    	}
+    	return 0;
+    }
+    // add the dated zip archives in "names" in the directory "dir" to "zips"
+    private void addZips(URL dir,Vector<String>names,Vector<ArchiveZip>zips) throws MalformedURLException
+    {	for(String name : names)
+    	{	if(name.toLowerCase().endsWith(".zip"))
+    		{	long date = BSDate.simpleDateParse(name,0);
+    			if(date>0) { zips.add(new ArchiveZip(makeURL(dir,name),name,date)); }
+    		}
+    	}
+    }
+    // the directory that contains the game records and the archives
+    private URL archiveBase(URL dir) throws MalformedURLException
+    {	String path = dir.toExternalForm();
+    	if(!path.endsWith("/")) { path += "/"; }
+    	int idx = path.lastIndexOf('/',path.length()-2);
+    	if(idx>0 && archiveYear(path.substring(idx+1))>0)
+    	{	path = path.substring(0,idx+1);		// we're inside an archive directory
+    	}
+    	return makeURL(path);
+    }
+    // find the zip archives from "year" onward, in the base directory and in its 
+    // archive-yyyy subdirectories, sorted by date
+    private Vector<ArchiveZip> findArchives(URL base,int year) throws IOException
+    {	Vector<ArchiveZip> zips = new Vector<ArchiveZip>();
+    	Vector<String> dirs = new Vector<String>();
+    	Vector<String> files = new Vector<String>();
+    	Vector<String> all = new Vector<String>();
+    	readAndParseDirectory(base,all,dirs,files);
+    	addZips(base,dirs,zips);
+    	addZips(base,files,zips);
+    	for(String d : dirs)
+    	{	int y = archiveYear(d);
+    		if(y>=year)
+    		{	URL sub = makeURL(base,dirName(d)+"/");
+    			Vector<String> subdirs = new Vector<String>();
+    			Vector<String> subfiles = new Vector<String>();
+    			readAndParseDirectory(sub,all,subdirs,subfiles);
+    			addZips(sub,subdirs,zips);
+    			addZips(sub,subfiles,zips);
+    		}
+    	}
+    	// sort by date
+    	for(int i=1;i<zips.size();i++)
+    	{	for(int j=i;j>0 && zips.elementAt(j-1).date>zips.elementAt(j).date;j--)
+    		{	ArchiveZip z = zips.elementAt(j);
+    			zips.setElementAt(zips.elementAt(j-1),j);
+    			zips.setElementAt(z,j-1);
+    		}
+    	}
+    	return zips;
+    }
+    // the filter words for a date search: the date as it appears in game names, plus
+    // any words that aren't part of the date, such as player names.
+    private static String dateFilter(String words[],long date)
+    {	StringBuilder b = new StringBuilder(nameDate(date));
+    	for(String w : words)
+    	{	// keep the words that aren't part of the date, such as player names
+    		if(!Character.isDigit(w.charAt(0)) && !BSDate.isMonth(w)) { b.append(' '); b.append(w); }
+    	}
+    	return b.toString();
+    }
+    // select an item in a list without generating a selection event, which
+    // would come back to selectGame and reload the directory
+    private void quietSelect(ScrollableList<ProxyString> list,int idx)
+    {	list.removeListSelectionListener(deferredEvents);
+    	try {
+    		list.setSelectedIndex(idx);
+    		list.ensureIndexIsVisible(idx);
+    	}
+    	finally { list.addListSelectionListener(deferredEvents); }
+    }
+    // the last component of a path, without a trailing /
+    private static String lastName(String name)
+    {	String n = dirName(name);
+    	return n.substring(n.lastIndexOf('/')+1);
+    }
+    // the index of the directory or zip "name" in the directory pane, or -1
+    private int findDirItem(String name)
+    {	String target = lastName(name);
+    	for(int i=0,lim=dirList.getItemCount();i<lim;i++)
+    	{	if(lastName(dirList.getItem(i).value).equals(target)) { return i; }
+    	}
+    	return -1;
+    }
+    // highlight a directory or zip in the directory pane and open it, 
+    // as though the user had clicked on it.
+    private void clickDir(String name,URL url)
+    {	int idx = findDirItem(name);
+    	if(idx>=0) { quietSelect(dirList,idx); }
+    	initDir(url);
+    }
+    /**
+     * show "place", a directory or zip file at or under "base", as if the user had
+     * navigated there by clicking down the path in the directory pane, leaving the
+     * containing folder or zip highlighted.  The file pane shows the files that match "filter".
+     */
+    private void showPlace(URL base,URL place,String filter) throws MalformedURLException
+    {	String bs = base.toExternalForm();
+    	String ps = place.toExternalForm();
+    	String rest = ps.startsWith(bs) ? ps.substring(bs.length()) : "";
+    	URL dir = base;
+    	int slash;
+    	filterField.setText(filter);
+    	initDir(base);
+    	while((slash = rest.indexOf('/'))>0)
+    	{	// descend into archive-yyyy/ 
+    		String sub = rest.substring(0,slash+1);
+    		dir = makeURL(dir,sub);
+    		clickDir(sub,dir);
+    		rest = rest.substring(slash+1);
+    	}
+    	if(rest.length()>0)
+    	{	// a zip file in the current directory
+    		clickDir(rest,place);
+    	}
+    }
+    // the index of the exact game in the game list, or -1
+    private int findExact(String exact)
+    {	String target = exact.toLowerCase();
+    	for(int i=0,lim=gameList.getItemCount();i<lim;i++)
+    	{	String name = gameList.getItem(i).displayValue.toLowerCase();
+    		if(name.endsWith(target) || name.endsWith(target+".sgf")) { return i; }
+    	}
+    	return -1;
+    }
+    
+    /**
+     * search the archives for the game records described by "text".  If it contains an exact
+     * game name, find that game and select it.  Otherwise if it contains a date, show the
+     * games from that date.  The archive that should contain them is searched first, then
+     * its neighbors, then the game records that haven't been archived yet.
+     * @param text the search words
+     * @return true if something was found
+     */
+    public boolean smartSearch(String text)
+    {	String words[] = G.split(text.trim(),' ');	
+    	String exact = exactName(words);
+    	long date = (exact!=null) 
+    					? gameNameDate(exact)
+    					: BSDate.simpleDateParse(text,0);
+    	if(date==0) { return false; }
+    	String filter = (exact!=null) ? exact : dateFilter(words,date);
+    	try {
+    	moveField.setText("searching the archives for "+filter);
+    	URL base = archiveBase(currentSource.filePaneDir);
+    	Vector<ArchiveZip> zips = currentSource.openZips 
+    								? findArchives(base,Integer.parseInt(nameDate(date).substring(0,4))) 
+    								: new Vector<ArchiveZip>();
+    	// the places to look, best first: the first archive made on or after the date,
+    	// the one after that, the one before, and the records not archived yet.
+    	Vector<URL> places = new Vector<URL>();
+    	Vector<String> placeNames = new Vector<String>();
+    	int first = zips.size();
+    	for(int i=0;i<zips.size();i++) { if(zips.elementAt(i).date>=date) { first = i; break; }}
+    	int order[] = { first, first+1, first-1 };
+    	for(int i : order)
+    	{	if(i>=0 && i<zips.size()) 
+    		{ places.add(zips.elementAt(i).url); 
+    		  placeNames.add(zips.elementAt(i).name); 
+    		}
+    	}
+    	places.add(base);
+    	placeNames.add("the unarchived games");
+    	
+    	for(int i=0;i<places.size();i++)
+    	{	showPlace(base,places.elementAt(i),filter);
+    		if(gameList.getItemCount()>0)
+    		{	if(exact==null)
+    			{	moveField.setText("games from "+nameDate(date)+" in "+placeNames.elementAt(i));
+    				return true;
+    			}
+    			int idx = findExact(exact);
+    			if(idx>=0)
+    			{	// select it as if it had been clicked
+    				ProxyString item = gameList.getItem(idx);
+    				quietSelect(gameList,idx);
+    				gamefile = item.value;
+    				if(currentSource.currentZip!=null) { initGame(gamefile); }
+    				else { initGame(makeURL(currentSource.filePaneDir,gamefile)); }
+    				moveField.setText("found "+exact+" in "+placeNames.elementAt(i));
+    				return true;
+    			}
+    		}
+    	}
+    	// not found; show where it ought to be
+    	showPlace(base,places.elementAt(0),filter);
+    	moveField.setText("not found, "+filter+" ought to be in "+placeNames.elementAt(0));
+    	}
+    	catch (ThreadDeath err) { throw err;}
+    	catch (Throwable err)
+    	{	G.print("Error in smart search: "+err);
+    		G.printStackTrace(err);
+    		moveField.setText(err.toString());
+    	}
+    	return false;
+    }
+
 
     
 

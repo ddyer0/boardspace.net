@@ -39,7 +39,8 @@ If not, see https://www.gnu.org/licenses/.
 public class Translator {
 	private static final String ANTROPIC_HOST = "https://api.anthropic.com";
 	private static final String ANTROPIC_API = "/v1/messages";
-	
+	private static int MIN_WORDS = 4;
+	private static double SIMILARITY_THRESHOLD = 0.8;
 	private static final String PROXY_ANTROPIC_API = "/cgi-bin/tlib/anthropic_proxy.cgi";
 
 	//private static final String API_URL   = "https://api.anthropic.com/v1/messages";
@@ -51,18 +52,32 @@ public class Translator {
     public static final String CLAUDEAPI = "claudeapi";
     public static final String CLAUDEMODEL = "claudemodel";
     private static final String SYSTEM_PROMPT =
+    "You are a translator for informal chat messages on a game site. " +
+    "First identify if the user's text is probably written in the desired language. " +
+   	"small mistakes do not make it a different language. " +
+    "If the text is already in the requested language, or has nothing significant to translate " +
+    "reply with SAME: " +
+    "Otherwise translate it into the requested language naturally, keeping its tone, " +
+    "without correcting or polishing the original. " +
+    "Reply with exactly one line in the form  Language: text  and nothing else, no quotes or explanation. " +
+    "Examples, with English requested: " +
+    "input 'bien joue, merci' gives  French: well played, thanks  " +
+    "input 'gg wp, see u later' gives  SAME: ";
+    	
+    /*   previously
+     * 
     "You are a professional translator. " +
     "Translate the text the user provides into the requested language naturally and accurately. " +
     "Reply using EXACTLY this format and nothing else - no quotes, no period, no explanation: " +
     "SourceLanguage: Translation " +
     "For example: English: Bonjour";
-    
+    */
     /**
      * Translates a line of text into the specified language.
      *
      * @param language  target language name, e.g. "french", "german", "japanese"
      * @param text      the English string to translate
-     * @return          the translated string
+     * @return          the translated string or SAME: if no translation is done
      * @throws TranslationException if the API call fails or returns an error
      */
     public static String translate(String language, String text) throws TranslationException {
@@ -93,7 +108,7 @@ public class Translator {
         if (text == null)
             throw new IllegalArgumentException("text must not be null");
 
-        if (text.length()==0) return text;
+        if (Tokenizer.countWords(text)<MIN_WORDS) { return text; }
 
         String userMessage = "Translate to " + capitalise(language) + ": " + text;
         String requestBody = buildRequestBody(userMessage,model);
@@ -284,6 +299,15 @@ public class Translator {
         public TranslationException(String message, Throwable cause) { super(message, cause); }
     }
     public static String lastLanguage = "";
+
+    /**
+     * Short messages with fewer than MIN_WORDS words are not translated, and responses
+     * that are more than SIMILARITY_THRESHOLD are not presented.
+     * @param to the languate to translate to
+     * @param message the message to be translated
+     * @param myNetConn the network connection (used to report errors)
+     * @return null or the translated message
+     */
     public static String simpleTranslate(String to,String message,ConnectionManager myNetConn)
     {
     	try {
@@ -294,14 +318,18 @@ public class Translator {
     		if(ind>0)
     		{
     			String lang = result.substring(0,ind);
-    			if(to.equalsIgnoreCase(lang)) { result = null; }
-    			else { result = result.substring(ind+1).trim(); 
-    			 if(message.equalsIgnoreCase(result)) { result = null; }
+    			if(lang.equalsIgnoreCase("same")) { return null; }
+    			if("unknown".equalsIgnoreCase(lang)) { return null; }
+    			if(to.equalsIgnoreCase(lang)) { return null; }
+    			else 
+    			{ String translation = result.substring(ind+1).trim(); 
+    			  if(Tokenizer.similarity(message,translation)>SIMILARITY_THRESHOLD) { return null; }
+    			  lastLanguage = lang;
+      			  return translation;
     			}
-    			lastLanguage = lang;
-    			if("unknown".equalsIgnoreCase(lang)) { result = ""; }
+    			
     		}
-    		return result;
+    		return null;
     	}
     	catch (TranslationException err)
     	{	myNetConn.logError("translation",err);

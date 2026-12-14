@@ -38,6 +38,10 @@ import online.game.*;
 import online.game.sgf.sgf_node;
 import online.game.sgf.sgf_property;
 import online.search.SimpleRobotProtocol;
+import online.search.PuzzleGameProtocol;
+import online.search.PuzzleRater;
+import online.search.PuzzleSearchProtocol;
+import online.search.RobotProtocol;
 
 
 /*
@@ -47,7 +51,7 @@ Feb 29 2004  Iniital work in progress, support for Zertz
 Oct 2004 Added simple variations branching and scrolling
   Split some sharable elements into commonCanvas
 */
-public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameConstants
+public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameConstants, PuzzleGameProtocol
 {
     /**
 	 * 
@@ -64,6 +68,11 @@ public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameCon
     static final Color RingOutlineColor = new Color(136, 216, 240);//128, 183, 195);
     static final Color RingTextColor = Color.black;
     static final Color rackBackGroundColor = new Color(153, 217, 228);
+    static final Color rackIdleColor = new Color(133, 197, 208);
+    static final Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
     static final Color boardBackgroundColor = new Color(210, 238, 255);
     static final Color chatColor = new Color(243, 248, 255);
     
@@ -104,6 +113,7 @@ public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameCon
     {    
     	enableAutoDone = true;
         super.init(info,frame);
+        addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
         MouseColors = zMouseColors;
         MouseDotColors = zMouseDotColors;
         b = new GameBoard(info.getString(GameInfo.GAMETYPE, "zertz").toLowerCase(),GameBoard.REVISION);
@@ -168,7 +178,7 @@ public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameCon
        	Rectangle rack = rackRects[1];
        	G.copy(swapButton,rack);
     	layout.placeTheVcr(this,vcrw,vcrw*3/2);
-     	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneRect,editRect);
+     	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect);
      	if(reviewOnly || (b.variation==Zvariation.Zertz_h))
     		{ layout.placeRectangle(variationRect, vcrw, vcrw/4,BoxAlignment.Edge);
     		}
@@ -553,8 +563,7 @@ public class ZertzGameViewer extends CCanvas<zCell,GameBoard> implements GameCon
         if (vstate != ZertzState.PUZZLE_STATE)
         {
 			if(!planned)
-				{handleDoneButton(gc,messageRotation, doneRect,(bd.DoneState() ? buttonSelect : null), 
-					HighlightColor, rackBackGroundColor);
+				{doneButton.show(gc,messageRotation,bd.DoneState() ? buttonSelect : null);
 				}
 			handleEditButton(gc,messageRotation,editRect,buttonSelect,selectPos, HighlightColor, rackBackGroundColor);
 
@@ -906,4 +915,68 @@ summary:
 
 
 
+
+    //
+    // puzzle selection, using the common PuzzleRater.  Zertz positions are rated as
+    // "play and win" puzzles: captures are mandatory, so forcing lines are narrow and
+    // can be searched deeply.  These are the zertz-specific parts, from PuzzleGameProtocol.
+    //
+    // the puzzlebot is autoPlay3, which has the forcing search.  It doesn't implement
+    // PuzzleSearchProtocol yet.
+    public PuzzleSearchProtocol newPuzzleBot(BoardProtocol position)
+    {	autoPlay3 bot = new autoPlay3();
+    	bot.InitRobot(this, sharedInfo, position, null, RobotProtocol.PUZZLEBOT_LEVEL);
+    	return (PuzzleSearchProtocol)bot;
+    }
+    // puzzles start with a free move, not in the middle of a capture sequence
+    public boolean puzzleCandidate(BoardProtocol position)
+    {	GameBoard before = (GameBoard)position;
+    	return before.getState()==ZertzState.MOVE_STATE;
+    }
+    // finish the turn if all that remains is "done"
+    private void puzzleFinishTurn(GameBoard b)
+    {	if(b.DoneState()) { b.Execute(new movespec(b.whoseTurn,MOVE_DONE),replayMode.Replay); }
+    }
+    // a free move is two steps: place a ball, then remove a ring.  Identify the turn by the
+    // position it produces, trying each ring removal after each placement, because the game
+    // record has the user interface's steps rather than the robot's moves.  The result is the
+    // placement, with the ring removal attached as its best_move().
+    public commonMove puzzlePlayedTurn(BoardProtocol position,BoardProtocol afterPosition,commonMove[] moves)
+    {	GameBoard before = (GameBoard)position;
+    	long target = afterPosition.Digest();
+    	for(commonMove place : moves)
+    	{	GameBoard placed = before.cloneBoard();
+    		placed.Execute(place,replayMode.Replay);
+    		if(placed.getState()==ZertzState.RING_STATE)
+    		{	CommonMoveStack rings = new CommonMoveStack();
+    			placed.addRingMoves(rings,false);
+    			for(int i=0,lim=rings.size();i<lim;i++)
+    			{	commonMove ring = rings.elementAt(i);
+    				GameBoard removed = placed.cloneBoard();
+    				removed.Execute(ring,replayMode.Replay);
+    				puzzleFinishTurn(removed);
+    				if(removed.Digest()==target)
+    				{	commonMove turn = place.Copy(null);
+    					turn.set_best_move(ring);
+    					return turn;
+    				}
+    			}
+    		}
+    		else 
+    		{	// no ring could be removed
+    			puzzleFinishTurn(placed);
+    			if(placed.Digest()==target) { return place; }
+    		}
+    	}
+    	return null;
+    }
+    // zertz evaluations are roughly "balls needed to win", and wins are 1,000,000
+    public double puzzleSignificant() { return 1.0; }
+    public double puzzleDecided() { return 4.0; }
+    public double puzzleWin() { return 500000.0; }
+    
+    public double puzzleQuality(BoardProtocol before,BoardProtocol after)
+    {
+    	return new PuzzleRater(this).playAndWin(before,after);
+    }
 }

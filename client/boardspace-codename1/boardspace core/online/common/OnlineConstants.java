@@ -67,6 +67,7 @@ public interface OnlineConstants extends Config {
     	FileBot("FileBot","9999",RobotProtocol.FILEBOT_LEVEL,99),
     	SimpleBot("SimpleBot","9999",RobotProtocol.SIMPLEBOT_LEVEL,99),
     	Automa("Automa","38673",RobotProtocol.Automa,99),
+    	Puzzlebot("PuzzleBot","9999",RobotProtocol.PUZZLEBOT_LEVEL,99),	// analysis only, for puzzle selection
     	;
     	public String name;
     	public String uid;

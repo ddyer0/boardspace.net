@@ -36,7 +36,9 @@ public interface VoloConstants
         RotateN("N"),
         RotateNE("NE"),
         RotateSE("SE"),
-        RotateS("S"),    	;
+        RotateS("S"),
+        ToggleEye(null),
+        ;
     public int getDirection() { return(ordinal()-RotateSW.ordinal()); }
    	String shortName = name();
 	public String shortName() { return(shortName); }

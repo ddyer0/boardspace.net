@@ -39,6 +39,8 @@ import lib.Image;
 import lib.InternationalStrings;
 import lib.LFrameProtocol;
 import lib.StockArt;
+import lib.TextButton;
+import lib.Toggle;
 import lib.Tokenizer;
 
 import static stac.StacMovespec.*;
@@ -56,6 +58,16 @@ public class StacViewer extends CCanvas<StacCell,StacBoard> implements StacConst
     private Color reviewModeBackground = new Color(220,165,200);
     private Color HighlightColor = new Color(0.2f, 0.95f, 0.75f);
     private Color rackBackGroundColor = new Color(164,175,190);
+    private Color rackIdleColor = new Color(144,155,170);
+    private Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
+    // the eye controls the display of available moves, as in chess
+    private Toggle eyeRect = new Toggle(this,"eye",
+			StockArt.NoEye,StacId.ToggleEye,NoeyeExplanation,
+			StockArt.Eye,StacId.ToggleEye,EyeExplanation
+			);
     private Color boardBackgroundColor = new Color(220,165,155);
     private Color chatBackGroundColor = new Color(220,220,250);
     
@@ -95,6 +107,7 @@ public class StacViewer extends CCanvas<StacCell,StacBoard> implements StacConst
     	int players_in_game = Math.max(2,info.getInt(OnlineConstants.PLAYERS_IN_GAME,2));
     	enableAutoDone = true;
     	super.init(info,frame);
+        addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
        	// 
     	// for games that require some random initialization, the random key should be
     	// captured at this point and passed to the the board init too.
@@ -166,7 +179,7 @@ public class StacViewer extends CCanvas<StacCell,StacBoard> implements StacConst
     	layout.placeTheChatAndLog(chatRect, minChatW, chatHeight,minChatW*2,3*chatHeight/2,logRect,
     			minLogW, minLogH, minLogW*3/2, minLogH*3/2);
        	layout.placeTheVcr(this,minLogW,minLogW*3/2);
-       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneRect,editRect,repRect);
+       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,repRect);
        	layout.placeDrawGroup(FontManager.getFontMetrics(standardPlainFont()),acceptDrawRect,declineDrawRect);
         
     	Rectangle main = layout.getMainRectangle();
@@ -196,7 +209,7 @@ public class StacViewer extends CCanvas<StacCell,StacBoard> implements StacConst
         int stateY = boardY;
         int stateX = boardX;
         int stateH = fh*5/2;
-        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,noChatRect);
+        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,numberMenu,eyeRect,noChatRect);
     	G.SetRect(boardRect,boardX,boardY,boardW,boardH);
     	
     	// goal and bottom ornaments, depending on the rendering can share
@@ -315,12 +328,15 @@ public class StacViewer extends CCanvas<StacCell,StacBoard> implements StacConst
         // and shadows to work correctly.
         double xstep = 0.03;
         double ystep = 0.08;
+        boolean showMoves = eyeRect.isOnNow();
+        numberMenu.clearSequenceNumbers();
         Enumeration<StacCell> cells = gb.getIterator(Itype.LRTB);
         while (cells.hasMoreElements())
         {
             StacCell cell = cells.nextElement();
             int ypos = G.Bottom(brect) - gb.cellToY(cell);
             int xpos = G.Left(brect) + gb.cellToX(cell);
+            numberMenu.saveSequenceNumber(cell,xpos,ypos);
             HitPoint hitNow = !dolift && gb.legalToHitBoard(cell,targets) ? highlight : null;
             if( cell.drawStack(gc,this,hitNow,(int)(SQUARESIZE*CHIPSCALE),xpos,ypos,liftSteps,xstep,ystep,null)) 
             	{ 
@@ -353,11 +369,24 @@ public class StacViewer extends CCanvas<StacCell,StacBoard> implements StacConst
                 	}
         	}
     	}
+        if(showMoves)
+        {	// the eye shows the pieces that can move, or where the moving piece can go.
+        	// drawn after all the stacks, so the stacks don't cover the markers
+        	for(Enumeration<StacCell> targetCells = targets.keys(); targetCells.hasMoreElements();)
+        	{	StacCell cell = targetCells.nextElement();
+        		int ypos = G.Bottom(brect) - gb.cellToY(cell);
+        		int xpos = G.Left(brect) + gb.cellToX(cell);
+        		StockArt.SmallO.draw(gc,this,CELLSIZE*3/2,xpos,ypos,null);
+        	}
+        }
+        numberMenu.drawSequenceNumbers(gc,CELLSIZE,labelFont,labelColor);
  
     }
     public void drawAuxControls(Graphics gc,HitPoint highlight)
     {  drawLiftRect(gc,liftRect,highlight,StacChip.liftIcon.image);
        DrawReverseMarker(gc,reverseViewRect,highlight);
+       eyeRect.activateOnMouse = true;
+       eyeRect.draw(gc,highlight);
     }
      
 
@@ -403,8 +432,7 @@ public class StacViewer extends CCanvas<StacCell,StacBoard> implements StacConst
  
  		if (vstate != StacState.Puzzle && !autoDoneActive())
         {
-			handleDoneButton(gc,doneRect,(gb.DoneState() ? select : null), 
-					HighlightColor, rackBackGroundColor);
+			doneButton.show(gc,messageRotation,gb.DoneState() ? select : null);
 			
 			handleEditButton(gc,messageRotation,editRect,select, highlight, HighlightColor, rackBackGroundColor);
         }
@@ -440,6 +468,8 @@ public class StacViewer extends CCanvas<StacCell,StacBoard> implements StacConst
     {	
  
         handleExecute(b,mm,replay);
+        // record where the boundaries in move numbers lie
+        numberMenu.recordSequenceNumber(b.activeMoveNumber());
         startBoardAnimations(replay,b.animationStack,(int)(SQUARESIZE*CHIPSCALE),MovementStyle.Stack);
         if(replay.animate) { playSounds(mm); }
  
@@ -544,6 +574,9 @@ private void playSounds(commonMove m)
         default:
         	throw G.Error("Hit Unknown: %s", hitObject);
 
+        case ToggleEye:
+        	eyeRect.toggle();
+        	break;
         case ReverseViewButton:
        	 { boolean v = !b.reverseY(); b.setReverseY(v); reverseOption.setState(v); }
        	 generalRefresh();
@@ -698,5 +731,9 @@ private void playSounds(commonMove m)
             setComment(comments);
         }
     }
+
+	public int getLastPlacement() {
+		return b.lastPlacedIndex;
+	}
 }
 

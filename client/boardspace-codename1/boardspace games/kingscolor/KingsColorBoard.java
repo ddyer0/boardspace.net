@@ -122,6 +122,13 @@ class KingsColorBoard
 
     private KingsColorState resetState = KingsColorState.Puzzle; 
     public DrawableImage<?> lastDroppedObject = null;	// for image adjustment logic
+    
+    // bookkeeping for the move numbering display, modeled on chess
+    int lastPlacedIndex = 1;
+    int previousLastPlaced = -1;
+    int previousLastEmptied = -1;
+    int previousLastCaptured = -1;
+    KingsColorChip previousLastContents = null;
 
 	// factory method to generate a board cell
 	public KingsColorCell newcell(char c,int r)
@@ -254,6 +261,9 @@ class KingsColorBoard
 	    pickedObject = null;
 	    resetState = null;
 	    lastDroppedObject = null;
+	    lastPlacedIndex = 1;
+	    previousLastPlaced = previousLastEmptied = previousLastCaptured = -1;
+	    previousLastContents = null;
 	    int ind = playerIndex(ColorId.White);
 		playerColor[map[ind]]=ColorId.White;
 		playerColor[map[ind^1]]=ColorId.Black;
@@ -293,6 +303,11 @@ class KingsColorBoard
         lastPicked = null;
         getCell(kingLocation,from_b.kingLocation);
         AR.copy(playerColor,from_b.playerColor);
+        lastPlacedIndex = from_b.lastPlacedIndex;
+        previousLastPlaced = from_b.previousLastPlaced;
+        previousLastEmptied = from_b.previousLastEmptied;
+        previousLastCaptured = from_b.previousLastCaptured;
+        previousLastContents = from_b.previousLastContents;
   
         if(G.debug()) { sameboard(from_b); }
     }
@@ -485,6 +500,15 @@ class KingsColorBoard
     	pickedObject = rv.topChip();
     	SetBoard(rv,null); 	// SetBoard does ancillary bookkeeping
     	revertCaptures();
+    	if(rv.onBoard)
+    	{	rv.lastPlaced = previousLastPlaced;
+    		lastPlacedIndex--;
+    		if(rv.topChip()!=null)
+    		{	// a capture was undone, remove its ghost
+    			rv.lastCaptured = previousLastCaptured;
+    			rv.lastContents = previousLastContents;
+    		}
+    	}
     	return(rv);
     }
     // 
@@ -494,6 +518,7 @@ class KingsColorBoard
     {	KingsColorCell rv = pickedSourceStack.pop();
     	setState(stateStack.pop());
     	SetBoard(rv,pickedObject);
+    	if(rv.onBoard) { rv.lastEmptied = previousLastEmptied; }
     	pickedObject = null;
     }
     
@@ -587,7 +612,15 @@ class KingsColorBoard
             	{ changeRecord.push(encodeCapture(c,top)); 
             	  int ind = playerIndex(top.colorId);
             	  captured[ind].addChip(top);
+            	  // remember the captured piece, for the ghost display
+            	  previousLastCaptured = c.lastCaptured;
+            	  previousLastContents = c.lastContents;
+            	  c.lastCaptured = lastPlacedIndex;
+            	  c.lastContents = top;
             	}
+            previousLastPlaced = c.lastPlaced;
+            c.lastPlaced = lastPlacedIndex;
+            lastPlacedIndex++;
             int level = changeRecord.size();
           	boolean newcolor = SetBoard(c,po);
             if(newcolor)
@@ -666,6 +699,8 @@ class KingsColorBoard
             lastPicked = pickedObject = c.topChip();
          	lastDroppedObject = null;
 			SetBoard(c,null);
+			previousLastEmptied = c.lastEmptied;
+			c.lastEmptied = lastPlacedIndex;
         	}
             break;
 

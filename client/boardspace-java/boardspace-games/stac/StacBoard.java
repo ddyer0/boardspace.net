@@ -95,6 +95,11 @@ class StacBoard extends squareBoard<StacCell> implements BoardProtocol,StacConst
     private CellStack droppedDestStack = new CellStack();
     private StateStack droppedState = new StateStack();
     private StateStack pickedState = new StateStack();
+    
+    // bookkeeping for the move numbering display
+    int lastPlacedIndex = 1;
+    int previousLastPlaced = -1;
+    int previousLastEmptied = -1;
   
 	// factory method
 	public StacCell newcell(char c,int r)
@@ -219,6 +224,9 @@ class StacBoard extends squareBoard<StacCell> implements BoardProtocol,StacConst
         board_state = from_b.board_state;
         unresign = from_b.unresign;
         robotDepth = from_b.robotDepth;
+        lastPlacedIndex = from_b.lastPlacedIndex;
+        previousLastPlaced = from_b.previousLastPlaced;
+        previousLastEmptied = from_b.previousLastEmptied;
         if(G.debug()) { sameboard(from_b); }
     }
     public void doInit(String gtype,long rv)
@@ -262,6 +270,8 @@ class StacBoard extends squareBoard<StacCell> implements BoardProtocol,StacConst
 	    
 	    nSingleChips = 0;
 	    lastStackMove = 0;
+	    lastPlacedIndex = 1;
+	    previousLastPlaced = previousLastEmptied = -1;
 	    lastDrawMove = 0;
 	    for(StacCell c = allCells; c!=null; c=c.next)
 	    {  nSingleChips++;  
@@ -385,6 +395,10 @@ class StacBoard extends squareBoard<StacCell> implements BoardProtocol,StacConst
 				pickedObject = dr.removeTop(); 
 				pawnLocation[playerIndex(pickedObject)]=null;
 				if(pickedDisk!=null) { dr.removeTop(); }
+				if(dr.onBoard)
+				{	dr.lastPlaced = previousLastPlaced;
+					lastPlacedIndex--;
+				}
 				break;	    	
 	    	}
 	    	}
@@ -409,6 +423,7 @@ class StacBoard extends squareBoard<StacCell> implements BoardProtocol,StacConst
     			ps.addChip(po);
     			int pindex = playerIndex(po);
     			if(pindex>=0) { pawnLocation[pindex]=ps; }
+    			if(ps.onBoard) { ps.lastEmptied = previousLastEmptied; }
     			break;
     		}
     		pickedObject = null;
@@ -430,6 +445,11 @@ class StacBoard extends squareBoard<StacCell> implements BoardProtocol,StacConst
 			c.addChip(pickedObject);
 			int index = playerIndex(pickedObject);
 			if(index>=0) {			pawnLocation[index]=c; }
+			if(c.onBoard)
+			{	previousLastPlaced = c.lastPlaced;
+				c.lastPlaced = lastPlacedIndex;
+				lastPlacedIndex++;
+			}
 			break;
 		case Red_Chip_Pool:
 		case Blue_Chip_Pool:	break;	// don't add back to the pool
@@ -497,6 +517,10 @@ class StacBoard extends squareBoard<StacCell> implements BoardProtocol,StacConst
 			pickedObject = c.removeTop();
 			pickedDisk = c.removeTop();
 			break;
+    	}
+    	if(c.onBoard)
+    	{	previousLastEmptied = c.lastEmptied;
+    		c.lastEmptied = lastPlacedIndex;
     	}
     	pickedSourceStack.push(c);
     	pickedState.push(board_state);

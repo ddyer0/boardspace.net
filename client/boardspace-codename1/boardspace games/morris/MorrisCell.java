@@ -19,6 +19,7 @@ package morris;
 import lib.Random;
 
 import lib.OStack;
+import online.game.PlacementProvider;
 import online.game.stackCell;
 
 class CellStack extends OStack<MorrisCell>
@@ -26,8 +27,13 @@ class CellStack extends OStack<MorrisCell>
 	public MorrisCell[] newComponentArray(int n) { return(new MorrisCell[n]); }
 }
 
-public class MorrisCell extends stackCell<MorrisCell,MorrisChip> implements MorrisConstants
+public class MorrisCell extends stackCell<MorrisCell,MorrisChip> implements MorrisConstants,PlacementProvider
 {
+	int lastPlaced = -1;			// sequence number when a stone was last placed here
+	int lastEmptied = -1;			// sequence number when a stone last left here
+	int lastCaptured = -1;			// sequence number when a stone was captured from here
+	MorrisChip lastContents = null;	// the stone that was captured, for the ghost display
+
 	public MorrisChip[] newComponentArray(int n) { return(new MorrisChip[n]); }
 	// constructor
 	public MorrisCell(char c,int r) 
@@ -47,6 +53,29 @@ public class MorrisCell extends stackCell<MorrisCell,MorrisChip> implements Morr
 	public MorrisId rackLocation() { return((MorrisId)rackLocation); }
 	
 	public MorrisCell(Random r) { super(r); }
+
+	public int getLastPlacement(boolean empty) {
+		return empty ? lastEmptied : lastPlaced;
+	}
+
+	public void copyFrom(MorrisCell ot)
+	{	super.copyFrom(ot);
+		lastPlaced = ot.lastPlaced;
+		lastEmptied = ot.lastEmptied;
+		lastCaptured = ot.lastCaptured;
+		lastContents = ot.lastContents;
+	}
+	/**
+	 * reset back to the same state as when newly created.  This is used
+	 * when reinitializing a board.
+	 */
+	public void reInit()
+	{	super.reInit();
+		lastPlaced = -1;
+		lastEmptied = -1;
+		lastCaptured = -1;
+		lastContents = null;
+	}
 	
 
 }

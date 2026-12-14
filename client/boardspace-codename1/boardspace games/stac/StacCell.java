@@ -19,14 +19,30 @@ package stac;
 import lib.Random;
 
 import lib.OStack;
+import online.game.PlacementProvider;
 import online.game.stackCell;
 
 class CellStack extends OStack<StacCell>
 {
 	public StacCell[] newComponentArray(int n) { return(new StacCell[n]); }
 }
-public class StacCell extends stackCell<StacCell,StacChip> implements StacConstants
+public class StacCell extends stackCell<StacCell,StacChip> implements StacConstants,PlacementProvider
 {
+	int lastPlaced = -1;			// sequence number when something was last dropped here
+	int lastEmptied = -1;			// sequence number when something last left here
+	public int getLastPlacement(boolean empty) {
+		return empty ? lastEmptied : lastPlaced;
+	}
+	public void copyFrom(StacCell ot)
+	{	super.copyFrom(ot);
+		lastPlaced = ot.lastPlaced;
+		lastEmptied = ot.lastEmptied;
+	}
+	public void reInit()
+	{	super.reInit();
+		lastPlaced = -1;
+		lastEmptied = -1;
+	}
 	public StacChip[] newComponentArray(int n) { return(new StacChip[n]); }
 	// constructor
 	public StacCell(char c,int r) 

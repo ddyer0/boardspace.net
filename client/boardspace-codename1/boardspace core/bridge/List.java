@@ -72,6 +72,35 @@ public class List<T> extends com.codename1.ui.List<T> implements ActionProvider
 	{
 		mouse.addListSelectionListener(l);
 	}
+	public void removeListSelectionListener(ListSelectionListener l)
+	{
+		mouse.removeListSelectionListener(l);
+	}
+	/**
+	 * scroll so item idx is visible, as JList.ensureIndexIsVisible.  This does
+	 * not change the selection or generate selection events.
+	 */
+	public void ensureIndexIsVisible(int idx)
+	{	int n = size();
+		if(idx<0 || idx>=n) { return; }
+		if(idx==super.getSelectedIndex())
+		{	// re-selecting the current item scrolls it into view the way
+			// codename1 does it, and fires no selection event
+			setSelectedIndex(idx,true);
+		}
+		else
+		{	// codename1 list items are all the same size
+			com.codename1.ui.geom.Dimension d = getScrollDimension();
+			if(getOrientation()==VERTICAL)
+			{	int h = d.getHeight()/n;
+				scrollRectToVisible(new com.codename1.ui.geom.Rectangle(getX(),idx*h,getWidth(),h));
+			}
+			else
+			{	int w = d.getWidth()/n;
+				scrollRectToVisible(new com.codename1.ui.geom.Rectangle(idx*w,getY(),w,getHeight()));
+			}
+		}
+	}
 	
 	public void setMultipleMode(boolean b) {
 		G.Assert(!b,"mult mode not supported");		

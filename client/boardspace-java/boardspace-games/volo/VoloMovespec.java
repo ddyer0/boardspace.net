@@ -16,7 +16,13 @@
  */
 package volo;
 
+import java.awt.Font;
+
 import lib.G;
+import lib.MultiGlyph;
+import lib.Text;
+import lib.TextChunk;
+import lib.TextGlyph;
 import lib.Tokenizer;
 import online.game.*;
 import lib.ExtendedHashtable;
@@ -44,7 +50,9 @@ public class VoloMovespec extends commonMove implements VoloConstants
     char from_col;	// starting point for move
     int from_row;
     VoloId direction;	// direction of the line of birds
-    int nchips;		// number of birds in the line
+    int nchips;		// number of birds in the line, less one
+    VoloChip chip = null;	// the bird being placed, selected or flown, or removed by clearing a zone. For the game log icons
+    boolean clearing = false;	// a select that clears a zone, rather than selecting a line to fly
     
     public VoloMovespec()// default constructor
     {
@@ -102,6 +110,8 @@ public class VoloMovespec extends commonMove implements VoloConstants
         to.nchips = nchips;
         to.from_row = from_row;
         to.from_col = from_col;
+        to.chip = chip;
+        to.clearing = clearing;
     }
 
     public commonMove Copy(commonMove to)
@@ -201,6 +211,70 @@ public class VoloMovespec extends commonMove implements VoloConstants
         }
     }
 
+    static double chipScale[] = {1.2,0.9,0.0,-0.5};
+    // the leading icon of every move is in a wider "xxxxx" slot, big enough for a flock,
+    // so the text after it lines up for drops and slides. TextGlyph sizes the art to the 
+    // width of the slot, so a single bird is scaled by 3/5 to match the "xxx" birds, and 
+    // centered at 0.3 of the width, where it would be in an "xxx" slot.
+    static final String leadSlot = "xxxxx";
+    static final double leadSize = 0.6;
+    static final double leadOffset = -0.2;		// first bird's center, relative to the slot's center
+    static double leadScale[] = {chipScale[0],chipScale[1]*leadSize,leadOffset,chipScale[3]};
+    // a single bird followed by text
+    private Text icon(commonCanvas v,Object... msg)
+    {	Text m = TextChunk.create(G.concat(msg));
+    	if(chip!=null)
+    	{	m = TextChunk.join(TextGlyph.create("xxx",chip,v,chipScale),m);
+    	}
+    	return(m);
+    }
+    // a single bird at the start of the move, followed by text
+    private Text leadIcon(commonCanvas v,Object... msg)
+    {	Text m = TextChunk.create(G.concat(msg));
+    	if(chip!=null)
+    	{	m = TextChunk.join(TextGlyph.create(leadSlot,chip,v,leadScale),m);
+    	}
+    	return(m);
+    }
+    // the flock as overlapping birds, followed by text
+    private Text flockIcon(commonCanvas v,Object... msg)
+    {	Text m = TextChunk.create(G.concat(msg));
+    	if(chip!=null)
+    	{	// the birds span the lead slot: the first is where a single leading bird 
+    		// is drawn, the last is at the right end.  Offsets are relative to the art 
+    		// size, which is the slot width times chipScale[1].
+    		MultiGlyph flock = MultiGlyph.create();
+    		int n = nchips+1;
+    		double span = -2*leadOffset/chipScale[1];
+    		double step = (n>1) ? span/(n-1) : 0;
+    		for(int i=0;i<n;i++)
+    		{	// scale, x offset, y offset
+    			// from the left, so a flock of one is where a single leading bird is
+    			flock.append(chip,new double[] {leadSize,i*step-span/2,0});
+    		}
+    		m = TextChunk.join(TextGlyph.create(leadSlot,flock,v,chipScale),m);
+    	}
+    	return(m);
+    }
+    /* construct a move string for the game log, with icons for the birds */
+    public Text shortMoveText(commonCanvas v,Font f)
+    {
+        switch (op)
+        {
+        case MOVE_SELECT:
+        	// clearing a zone shows the removed bird, selecting the ends of the line to fly shows the mover
+        	return (clearing ? leadIcon(v,"x ",from_col,from_row) : leadIcon(v,from_col,from_row));
+		case MOVE_DROPB:
+            return (leadIcon(v,to_col,to_row));
+        case MOVE_SLIDE:
+        	return (TextChunk.join(flockIcon(v,from_col,from_row,"-"),
+        						   icon(v,to_col,to_row)));
+        case MOVE_DONE:
+            return (TextChunk.create(""));
+        default:
+        	return (TextChunk.create(shortMoveString()));
+        }
+    }
     /** construct a move string for this move.  These are the inverse of what are accepted
     by the constructors, and only secondarily human readable */
     public String moveString()

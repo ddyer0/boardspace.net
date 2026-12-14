@@ -46,6 +46,16 @@ public class RithmomachyViewer extends CCanvas<RithmomachyCell,RithmomachyBoard>
     private Color reviewModeBackground = new Color(220,165,200);
     private Color HighlightColor = new Color(0.2f, 0.95f, 0.75f);
     private Color rackBackGroundColor = new Color(194,175,148);
+    private Color rackIdleColor = new Color(174,155,128);
+    private Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
+    // the eye controls the display of available moves, as in chess
+    private Toggle eyeRect = new Toggle(this,"eye",
+			StockArt.NoEye,RithId.ToggleEye,NoeyeExplanation,
+			StockArt.Eye,RithId.ToggleEye,EyeExplanation
+			);
     private Color boardBackgroundColor = new Color(220,165,155);
     
  
@@ -100,6 +110,7 @@ public class RithmomachyViewer extends CCanvas<RithmomachyCell,RithmomachyBoard>
        	// int players_in_game = Math.max(3,info.getInt(exHashtable.PLAYERS_IN_GAME,4));
      	int players_in_game = Math.max(2,info.getInt(OnlineConstants.PLAYERS_IN_GAME,2));
     	super.init(info,frame);
+        addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
        	// 
     	// for games that require some random initialization, the random key should be
     	// captured at this point and passed to the the board init too.
@@ -208,7 +219,7 @@ public class RithmomachyViewer extends CCanvas<RithmomachyCell,RithmomachyBoard>
     						       logRect, minLogW,  minLogH,  minLogW*3/2, minLogH*3/2);
         layout.placeRectangle(calculatorRect, calcW,calcW,BoxAlignment.Center);
     	layout.placeTheVcr(this,minLogW,minLogW*3/2);
-      	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneRect,editRect,repRect);
+      	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,repRect);
       	 
         
     	Rectangle main = layout.getMainRectangle();
@@ -241,7 +252,7 @@ public class RithmomachyViewer extends CCanvas<RithmomachyCell,RithmomachyBoard>
     	//
         int stateY = boardY+stateH/4;
         int stateX = boardX;
-        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,noChatRect);
+        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,numberMenu,eyeRect,noChatRect);
     	G.SetRect(boardRect,boardX,boardY,boardW,boardH);
     	G.copy(displayBoardRect,boardRect);
      	if(rotateBoard) 
@@ -685,6 +696,7 @@ public class RithmomachyViewer extends CCanvas<RithmomachyCell,RithmomachyBoard>
      	boolean dolift = doLiftAnimation();
      	
       	Hashtable<RithmomachyCell,RithmomachyMovespec>dests = gb.getDests();
+     	boolean showMoves = eyeRect.isOnNow();
      	
      	//
         // now draw the contents of the board and anything it is pointing at
@@ -699,13 +711,15 @@ public class RithmomachyViewer extends CCanvas<RithmomachyCell,RithmomachyBoard>
         Enumeration<RithmomachyCell>cells = gb.getIterator(Itype.RLTB);
         int top = G.Bottom(brect);
         int left = G.Left(brect);
+        numberMenu.clearSequenceNumbers();
      	while(cells.hasMoreElements())
        	{	
      		RithmomachyCell cell = cells.nextElement();
             boolean canHit = !dolift && gb.LegalToHitBoard(cell);
             int ypos = top - gb.cellToY(cell);
             int xpos = left + gb.cellToX(cell);
-            if(dests.get(cell)!=null)
+            numberMenu.saveSequenceNumber(cell,xpos,ypos);
+            if(showMoves && (dests.get(cell)!=null))
             {	StockArt.SmallO.draw(gc, this, SQUARESIZE, xpos, ypos,null);
             }
             if( cell.drawStack(gc,this,canHit?highlight:null,(int)(SQUARESIZE*0.75),xpos,ypos,
@@ -717,7 +731,15 @@ public class RithmomachyViewer extends CCanvas<RithmomachyCell,RithmomachyBoard>
         	{
         		HitPoint.setHelpText(anySelect,SQUARESIZE,xpos,ypos,findAttacks(gb,cell));
         	}
+        	else if(cell.lastContents!=null 
+        			&& cell.lastCaptured>0
+        			&& numberMenu.getVisibleNumber(cell.lastCaptured)>0)
+        	{	// ghost of a captured piece
+        		cell.lastContents.draw(gc,this,SQUARESIZE/2,xpos,ypos,null);
+        		StockArt.SmallX.draw(gc,this,SQUARESIZE,xpos,ypos,null);
+        	}
         }
+    	numberMenu.drawSequenceNumbers(gc,SQUARESIZE*2/3,labelFont,labelColor);
     	if(hitCell!=null)
     	{
         	highlight.arrow =hasMovingObject(highlight) 
@@ -741,6 +763,8 @@ public class RithmomachyViewer extends CCanvas<RithmomachyCell,RithmomachyBoard>
      public void drawAuxControls(Graphics gc,HitPoint highlight)
     {  drawLiftRect(gc,liftRect,highlight,textures[LIFT_ICON_INDEX]);
        DrawReverseMarker(gc,reverseViewRect,highlight);
+       eyeRect.activateOnMouse = true;
+       eyeRect.draw(gc,highlight);
     }
     //
     // draw the board and things on it.  If gc!=null then actually 
@@ -787,8 +811,7 @@ public class RithmomachyViewer extends CCanvas<RithmomachyCell,RithmomachyBoard>
 		if (vstate != RithmomachyState.Puzzle)
         {
 			if(!planned)
-				{handleDoneButton(gc,doneRect,(gb.DoneState() ? select : null), 
-					HighlightColor, rackBackGroundColor);
+				{doneButton.show(gc,messageRotation,gb.DoneState() ? select : null);
 				}
 			handleEditButton(gc,messageRotation,editRect,select, highlight, HighlightColor, rackBackGroundColor);
                 }
@@ -821,6 +844,8 @@ public class RithmomachyViewer extends CCanvas<RithmomachyCell,RithmomachyBoard>
      public boolean Execute(commonMove mm,replayMode replay)
     {	
         handleExecute(b,mm,replay);
+        // record where the boundaries in move numbers lie
+        numberMenu.recordSequenceNumber(b.activeMoveNumber());
         startBoardAnimations(replay,b.animationStack,b.cellSize(),MovementStyle.Simultaneous);
         if(replay.animate) { playSounds(mm); }
  
@@ -1027,6 +1052,9 @@ private void playSounds(commonMove m)
         case RightNumber:
     		chooseNumber(hp);
     		break;
+        case ToggleEye:
+        	eyeRect.toggle();
+        	break;
         case ReverseViewButton:
        	 { boolean v = !b.reverseY(); b.setReverseY(v); reverseOption.setState(v); }
        	 generalRefresh();
@@ -1191,5 +1219,9 @@ private void playSounds(commonMove m)
             setComment(comments);
         }
     }
+
+	public int getLastPlacement() {
+		return b.lastPlacedIndex;
+	}
 }
 

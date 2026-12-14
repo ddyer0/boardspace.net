@@ -58,6 +58,14 @@ class TumbleBoard extends rectBoard<TumbleCell> implements BoardProtocol,TumbleC
     private TumbleCell pickedSource = null;
     private int pickedHeight = 0;
     private TumbleCell droppedDest = null;
+    
+    // bookkeeping for the move numbering display.  A stack is picked up from one
+    // cell, and tumbles out in a line; the cell where the last piece landed is
+    // marked as the placement.
+    int lastPlacedIndex = 1;
+    int previousLastPlaced = -1;
+    int previousLastEmptied = -1;
+    private TumbleCell lastPlacedCell = null;		// the cell marked by the current drop
     public CellStack animationStack = new CellStack(); 
     public int pickKingHeight[] = {0,0};
     public int pickKingCount[]={0,0};
@@ -192,6 +200,10 @@ class TumbleBoard extends rectBoard<TumbleCell> implements BoardProtocol,TumbleC
         droppedDest = getCell(from_b.droppedDest);
         board_state = from_b.board_state;
         unresign = from_b.unresign;
+        lastPlacedIndex = from_b.lastPlacedIndex;
+        previousLastPlaced = from_b.previousLastPlaced;
+        previousLastEmptied = from_b.previousLastEmptied;
+        lastPlacedCell = getCell(from_b.lastPlacedCell);
         
         if(G.debug()) { sameboard(from_b); }
     }
@@ -215,6 +227,9 @@ class TumbleBoard extends rectBoard<TumbleCell> implements BoardProtocol,TumbleC
     	pickKings=new TumbleCell[2][ncols*nrows];
         markKings(true);
         markKings(false);
+        lastPlacedIndex = 1;
+        previousLastPlaced = previousLastEmptied = -1;
+        lastPlacedCell = null;
         moveNumber = 1;
 
         // note that firstPlayer is NOT initialized here
@@ -287,6 +302,24 @@ class TumbleBoard extends rectBoard<TumbleCell> implements BoardProtocol,TumbleC
     //
     // undo the drop, restore the moving object to moving status.
     //
+    // mark c as where the current drop ended
+    private void markPlaced(TumbleCell c)
+    {	if(c.onBoard)
+    	{	lastPlacedCell = c;
+    		previousLastPlaced = c.lastPlaced;
+    		c.lastPlaced = lastPlacedIndex;
+    		lastPlacedIndex++;
+    	}
+    }
+    // undo markPlaced
+    private void unmarkPlaced()
+    {	TumbleCell c = lastPlacedCell;
+    	if(c!=null)
+    	{	c.lastPlaced = previousLastPlaced;
+    		lastPlacedIndex--;
+    		lastPlacedCell = null;
+    	}
+    }
     private void unDropObject()
     {
     TumbleCell dr = droppedDest;
@@ -304,6 +337,7 @@ class TumbleBoard extends rectBoard<TumbleCell> implements BoardProtocol,TumbleC
     		pickedSource.removeTop();
     		break;
     	}
+    	unmarkPlaced();
     	markKings(true);
     	}
     }
@@ -317,7 +351,10 @@ class TumbleBoard extends rectBoard<TumbleCell> implements BoardProtocol,TumbleC
     	TumbleCell ps = pickedSource;
     	pickedSource=null;
     	pickedObject = null;
-    	if(ps.onBoard) { ps.addChip(po); }
+    	if(ps.onBoard) 
+    		{ ps.addChip(po); 
+    		  ps.lastEmptied = previousLastEmptied;
+    		}
     	markKings(true);
     	}
      }
@@ -367,6 +404,7 @@ class TumbleBoard extends rectBoard<TumbleCell> implements BoardProtocol,TumbleC
         	case PUZZLE_STATE:
         		
         		droppedDest.addChip(pickedObject);
+        		markPlaced(droppedDest);
         		break;
         	case PLAY_STATE:
         		if(droppedDest==pickedSource) { droppedDest=null; unPickObject(); }
@@ -376,9 +414,11 @@ class TumbleBoard extends rectBoard<TumbleCell> implements BoardProtocol,TumbleC
         		pickedSource.addChip(pickedObject);
         		TumbleCell c = pickedSource.exitTo(dir);;
         		int finalHeight = pickedSource.chipIndex;
+        		TumbleCell last = c;		// where the last piece lands
         		
         		for(int i=1;i<=finalHeight;i++)
         		{	c.addChip(pickedSource.chipAtIndex(i)); 
+        			last = c;
         			if(replay.animate)
         			{
         				animationStack.push(pickedSource);
@@ -390,6 +430,7 @@ class TumbleBoard extends rectBoard<TumbleCell> implements BoardProtocol,TumbleC
         				}
          		}
         		pickedSource.chipIndex=0;
+        		markPlaced(last);
         		}
         		markKings(false);
         		break;
@@ -448,6 +489,8 @@ class TumbleBoard extends rectBoard<TumbleCell> implements BoardProtocol,TumbleC
         	TumbleCell c = pickedSource = getCell(col,row);
         	pickedHeight = c.chipIndex;
          	pickedObject = c.removeTop();
+         	previousLastEmptied = c.lastEmptied;
+         	c.lastEmptied = lastPlacedIndex;
          	break;
          	}
         case Black_Chip_Pool:

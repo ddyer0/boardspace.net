@@ -16,6 +16,8 @@
  */
 package volo;
 
+import lib.IStack;
+
 import java.util.Hashtable;
 
 import lib.*;
@@ -84,6 +86,44 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
     public VoloCell endOfLine = null;		// the designated end of a line of birds
     private VoloCell droppedDest = null;	// the destination cell
     public VoloChip lastDroppedObject = null;	// for image adjustment logic
+    int lastPlacedIndex = 1;				// the next sequence number for the move numbering.  Each bird placed
+    										// or flown gets its own number, which the viewer maps back to move numbers
+    // undo information for the move numbering.  Each saved cell has its previous
+    // lastPlaced, lastEmptied, and lastCaptured in numberingValues.  Flying a line can
+    // overlap its own path and clearing a zone removes many birds, so a single 
+    // "previous" value isn't enough.
+    private CellStack numberingCells = new CellStack();
+    private IStack numberingValues = new IStack();
+    private VoloCell numberedDrop = null;	// the dropped bird whose number has been saved
+    private IStack robotIndexStack = new IStack();	// lastPlacedIndex before each robot move
+    
+    private void saveNumbering(VoloCell c)
+    {	numberingCells.push(c);
+    	numberingValues.push(c.lastPlaced);
+    	numberingValues.push(c.lastEmptied);
+    	numberingValues.push(c.lastCaptured);
+    }
+    // restore the numbering for the n most recently saved cells
+    private void restoreNumbering(int n)
+    {	while(n-- > 0)
+    	{	VoloCell c = numberingCells.pop();
+    		c.lastCaptured = numberingValues.pop();
+    		c.lastEmptied = numberingValues.pop();
+    		c.lastPlaced = numberingValues.pop();
+    	}
+    }
+    // number a line of distance+1 cells that flies as a unit, saving the previous values for undo.
+    // Each bird gets its own sequence number, the same for where it left and where it landed,
+    // so the numbering shows one arrow per bird.  With a single number for the whole flock, 
+    // arrows would be drawn from every vacated cell to every landing cell.
+    private void numberLine(VoloCell from,int direction,int distance,boolean placed)
+    {	VoloCell c = from;
+    	for(int i=0;i<=distance;i++)
+    	{	saveNumbering(c);
+    		if(placed) { c.lastPlaced = lastPlacedIndex+i; } else { c.lastEmptied = lastPlacedIndex+i; }
+    		c = c.exitTo(direction);
+    	}
+    }
     private CellStack playerChips[];
     VoloId playerColor[]={VoloId.Orange_Chip_Pool,VoloId.Blue_Chip_Pool};
     VoloChip playerChip[]={VoloChip.Orange,VoloChip.Blue};
@@ -175,6 +215,10 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
         moveStack.copyFrom(from_b.moveStack);
         zoneStack.copyFrom(from_b.zoneStack);
         stateStack.copyFrom(from_b.stateStack);
+        lastPlacedIndex = from_b.lastPlacedIndex;
+        getCell(numberingCells,from_b.numberingCells);
+        numberingValues.copyFrom(from_b.numberingValues);
+        numberedDrop = getCell(from_b.numberedDrop);
         pickedObject = from_b.pickedObject;
         if(board_state==VoloState.PUZZLE_STATE) { pickedSource = getCell(from_b.pickedSource); }
         board_state = from_b.board_state;
@@ -236,6 +280,11 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
         pickedObject = null;
         lastPicked = null;
         lastDroppedObject = null;
+        lastPlacedIndex = 1;
+        numberingCells.clear();
+        numberingValues.clear();
+        numberedDrop = null;
+        robotIndexStack.clear();
         int map[]=getColorMap();
 		playerColor[map[0]]=VoloId.Orange_Chip_Pool;
 		playerColor[map[1]]=VoloId.Blue_Chip_Pool;
@@ -438,6 +487,7 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
     {	
         droppedDest = null;
         pickedSource = null;
+        numberedDrop = null;
      	endOfLine = null;
     	startOfLine = null;
     	moveStack.clear();
@@ -452,6 +502,7 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
     	if(droppedDest!=null) 
     	{	pickedObject = droppedDest.topChip();
     		droppedDest.chip = null; 
+    		if(droppedDest==numberedDrop) { restoreNumbering(1); lastPlacedIndex--; numberedDrop = null; }
     		droppedDest = null;
      	}
     }
@@ -484,6 +535,9 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
         case BoardLocation:	// already filled board slot, which can happen in edit mode
         case EmptyBoard:
            	dest.chip = pickedObject;
+           	saveNumbering(dest);
+           	dest.lastPlaced = lastPlacedIndex++;
+           	numberedDrop = dest;
             lastDroppedObject = pickedObject;
             droppedDest = dest;
             ((pickedObject==playerChip[0]) ? playerChips[0] : playerChips[1]).push(dest);
@@ -638,8 +692,11 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
     	int distance = m.nchips;
     	VoloCell to = getCell(m.to_col,m.to_row);
     	droppedDest = to;
+    	numberLine(from,direction,distance,false);
     	removeLine(null,playerChip[whoseTurn],from,direction,distance);
     	placeLine(null,playerChip[whoseTurn],to,direction,distance);
+    	numberLine(to,direction,distance,true);
+    	lastPlacedIndex += distance+1;
     	animateMove(replay,from,to,direction,distance);
     }
     void unSlideMove(VoloMovespec m,replayMode replay)
@@ -649,7 +706,9 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
     	int player = m.player;
     	VoloCell to = getCell(m.to_col,m.to_row);
     	removeLine(null,playerChip[player],to,direction,distance);
-    	placeLine(null,playerChip[player],from,direction,distance);   
+    	placeLine(null,playerChip[player],from,direction,distance);
+    	restoreNumbering(2*(distance+1));	// both lines numbered by doSlideMove
+    	lastPlacedIndex -= distance+1;
     	droppedDest = null;
     	animateMove(replay,to,from,direction,distance);
     }
@@ -682,7 +741,10 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
     	for(VoloCell c = allCells; c !=null; c=c.next)
     	{
     		if((c.chip==oppchip) && mainZone.contains(c)) 
-    			{ c.chip = null; cleared.addCell(c); 
+    			{ saveNumbering(c);
+    			  c.lastCaptured = lastPlacedIndex-1;	// the number of the flight that enclosed the zone
+    			  c.lastContents = oppchip;
+    			  c.chip = null; cleared.addCell(c); 
     			  chips.remove(c,false);
     			  if(replay.animate)
     			  {
@@ -698,6 +760,7 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
     {	int pl = cleared.playerIndex;
     	VoloCell src = playerCells[pl];
     	CellStack chips = playerChips[pl];
+    	restoreNumbering(cleared.size);	// all numbered by clearZoneContaining
 		while(cleared.size>0)
 			{
 				int low = cleared.lowestMemberOrdinal();
@@ -797,9 +860,9 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
 			pickedSource = src;
 			if(pickedObject==null) { pickedObject = playerChip[whoseTurn]; }	
 
-			if(pickedObject==VoloChip.Blue) { src = blueChipPool;  }
+            if(pickedObject==VoloChip.Blue) { src = blueChipPool;  }
 			else if(pickedObject==VoloChip.Orange) { src = orangeChipPool; }
-
+			m.chip = pickedObject;	// for the game log
             dropObject(c);
             if((src!=null) && (originalSrc==null) && (replay.animate))
             {
@@ -817,6 +880,8 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
         	{
         	default: throw G.Error("Not expecting state ",board_state);
         	case DESIGNATE_ZONE_STATE:
+        		m.chip = playerChip[nextPlayer[whoseTurn]];	// the birds removed, for the game log
+        		m.clearing = true;
         		zoneStack.push(clearZoneContaining(c,replay));
         		moveStack.push(m);
             	stateStack.push(board_state);
@@ -824,11 +889,13 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
         		setNextStateAfterSlide();
         		break;
         	case PLAY_OR_SLIDE_STATE:
+        		m.chip = playerChip[whoseTurn];	// for the game log
         		startOfLine = c;
         		endOfLine = null;
         		setState(c.hasFriendlyNeighbors()?VoloState.SECOND_SLIDE_STATE:VoloState.LAND_FLOCK_STATE);
         		break;
         	case SECOND_SLIDE_STATE:
+        		m.chip = playerChip[whoseTurn];	// for the game log
         		endOfLine = c;
         		setState(VoloState.LAND_FLOCK_STATE);
         		break;
@@ -894,6 +961,7 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
 
         case MOVE_SLIDE:
         	{
+        	m.chip = playerChip[whoseTurn];	// for the game log
         	doSlideMove(m,replay);
         	moveStack.push(m);
         	stateStack.push(board_state);
@@ -1052,6 +1120,7 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
     public void RobotExecute(commonMove m)
     {
         robotStateStack.push(board_state);
+        robotIndexStack.push(lastPlacedIndex);
         if (Execute(m,replayMode.Replay))
         {	VoloBlob b = zoneStack.top();
         	if(b!=null) { robotZoneStack.push(b); }
@@ -1076,6 +1145,7 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
         //G.print("U "+m+" for "+whoseTurn);
     	//verifyChips();
     	VoloState state = robotStateStack.pop();
+    	int index = robotIndexStack.pop();
  
         switch (m.op)
         {
@@ -1102,6 +1172,7 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
         	VoloChip chip = dest.chip;
         	dest.chip = null;
         	((chip==playerChip[0]) ? playerChips[0] : playerChips[1]).remove(dest,false);
+        	restoreNumbering(1);	// numbered by dropObject
         	break;
         case MOVE_RESIGN:
 
@@ -1110,6 +1181,7 @@ class VoloBoard extends hexBoard<VoloCell> implements BoardProtocol,VoloConstant
     	//verifyChips();
 
         setState(state);
+        lastPlacedIndex = index;	// after the undo steps, which also adjust it
         if(whoseTurn!=m.player)
         {	moveNumber--;
         	setWhoseTurn(m.player);

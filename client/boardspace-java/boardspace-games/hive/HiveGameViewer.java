@@ -24,6 +24,10 @@ import common.GameInfo;
 import online.game.*;
 import online.game.sgf.*;
 import online.search.SimpleRobotProtocol;
+import online.search.PuzzleGameProtocol;
+import online.search.PuzzleRater;
+import online.search.PuzzleSearchProtocol;
+import online.search.RobotProtocol;
 
 import java.util.*;
 
@@ -49,7 +53,7 @@ import lib.Tokenizer;
  * June 2006  initial work in progress.  
 
 */
-public class HiveGameViewer extends CCanvas<HiveCell,HiveGameBoard> implements HiveConstants
+public class HiveGameViewer extends CCanvas<HiveCell,HiveGameBoard> implements HiveConstants, PuzzleGameProtocol
 {       
     // file names for jpeg images and masks
     static final String ImageDir = "/hive/images/";
@@ -642,6 +646,10 @@ public class HiveGameViewer extends CCanvas<HiveCell,HiveGameBoard> implements H
                 //{ StockArt.SmallO.draw(gc,this,(int)cellSize,xpos,ypos,null); }
                 //GC.setColor(gc,Color.green);
                 //GC.Text(gc,""+cell.tarjanDisc+"+"+cell.tarjanLow,xpos,ypos);
+                if(cell==gb.stunned && gb.immuneToPillbug())
+                {
+                	StockArt.RedPin.draw(gc,this,cellSize,xpos,ypos-cellSize/3,null);
+                }
                }
              else {
               	if(hitpoint && cell.closestPointToCell(ourTurnSelect, cellSize,
@@ -1185,5 +1193,44 @@ public class HiveGameViewer extends CCanvas<HiveCell,HiveGameBoard> implements H
 		return b.lastPlacement;
 	}
  
+
+    //
+    // puzzle selection, using the common PuzzleRater.  Hive positions are rated as
+    // "interesting": the obvious move, the best move, and the move played disagree.
+    // These are the hive-specific parts, from PuzzleGameProtocol.
+    //
+    public PuzzleSearchProtocol newPuzzleBot(BoardProtocol position)
+    {	HivePlay bot = (HivePlay)newRobotPlayer();
+    	bot.InitRobot(this, sharedInfo, position, null, RobotProtocol.PUZZLEBOT_LEVEL);
+    	return bot;
+    }
+    // opening positions are a matter of theory, not puzzles
+    public boolean puzzleCandidate(BoardProtocol position)
+    {	HiveGameBoard before = (HiveGameBoard)position;
+    	int who = before.whoseTurn;
+    	return (before.pickedObject==null)
+    			&& before.hasPlayedQueen(who)
+    			&& before.hasPlayedQueen(who^1);
+    }
+    // a turn is a single move in hive.  Identify it by the position it produces, because
+    // the game record has the user interface's steps rather than the robot's moves.
+    public commonMove puzzlePlayedTurn(BoardProtocol position,BoardProtocol afterPosition,commonMove[] moves)
+    {	HiveGameBoard before = (HiveGameBoard)position;
+    	long target = afterPosition.Digest();
+    	for(commonMove m : moves)
+    	{	HiveGameBoard copy = before.cloneBoard();
+    		copy.RobotExecute((Hivemovespec)m);
+    		if(copy.Digest()==target) { return m; }
+    		if(copy.DoneState())
+    		{	copy.RobotExecute(new Hivemovespec("Done",copy.whoseTurn));
+    			if(copy.Digest()==target) { return m; }
+    		}
+    	}
+    	return null;
+    }
+    public double puzzleQuality(BoardProtocol before,BoardProtocol after)
+    {
+    	return new PuzzleRater(this).interesting(before,after);
+    }
 }
 

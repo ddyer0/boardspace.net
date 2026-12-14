@@ -508,6 +508,38 @@ public class G extends Platform implements Timestamp
     {	
     	return(split(msg,ch,0));
     }
+    /**
+     * split a string into words separated by runs of whitespace, ignoring leading
+     * and trailing whitespace.  The same as msg.trim().split("\\s+"), which isn't
+     * available in codename1; an empty or all-whitespace string gives one empty word.
+     * @param msg
+     * @return an array of words
+     */
+    static public String[] splitWords(String msg)
+    {	int len = msg.length();
+    	// count the words, then collect them
+    	int n = 0;
+    	for(int pass=0;pass<2;pass++)
+    	{	String words[] = pass==0 ? null : new String[Math.max(n,1)];
+    		int nw = 0;
+    		int idx = 0;
+    		while(idx<len)
+    		{	while(idx<len && msg.charAt(idx)<=' ') { idx++; }
+    			int start = idx;
+    			while(idx<len && msg.charAt(idx)>' ') { idx++; }
+    			if(idx>start)
+    			{	if(words!=null) { words[nw] = msg.substring(start,idx); }
+    				nw++;
+    			}
+    		}
+    		if(words!=null)
+    		{	if(nw==0) { words[0] = ""; }
+    			return words;
+    		}
+    		n = nw;
+    	}
+    	return null;	// not reached
+    }
     // recursive split depth first. Adjusted to return the same as line.split(","), the 
     // boundary case is trailing separators
     static private String[] split(String msg,char ch,int depth)
@@ -1147,6 +1179,14 @@ public class G extends Platform implements Timestamp
 		return( ((ch&0xff)<=127) 
 				&& (ch>0x32)	// not a nonprinting char
 				&& ((Character.isUpperCase(ch) || Character.isLowerCase(ch) || Character.isDigit(ch))));
+	}
+	public static boolean isLetter(char ch)
+	{	// the previous version of this let some characters slip through
+		// which caused problems down the line, particularly deprecated 
+		// ascii characters such as umlaut and accent grave
+		return( ((ch&0xff)<=127) 
+				&& (ch>0x32)	// not a nonprinting char
+				&& ((Character.isUpperCase(ch) || Character.isLowerCase(ch))));
 	}
 
 

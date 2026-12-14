@@ -32,6 +32,7 @@ import lib.LFrameProtocol;
 import lib.Random;
 import lib.StockArt;
 import lib.TextButton;
+import lib.Toggle;
 import lib.Tokenizer;
 import online.game.*;
 import online.game.RBoard.DrawingStyle;
@@ -78,6 +79,16 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
     private Rectangle chipRects[] = addRect("chip",2);
     private TextButton passButton = addButton(PASS,GameId.HitPassButton,ExplainPass,
  			HighlightColor, rackBackGroundColor);
+    private Color rackIdleColor = new Color(150,185,185);
+    private Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
+    // the eye controls the display of available moves, as in chess
+    private Toggle eyeRect = new Toggle(this,"eye",
+			StockArt.NoEye,VoloId.ToggleEye,NoeyeExplanation,
+			StockArt.Eye,VoloId.ToggleEye,EyeExplanation
+			);
 
     
 /**
@@ -118,6 +129,7 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
     	//
     	enableAutoDone = true;
         super.init(info,frame);
+        addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
         // use_grid=reviewer;// use this to turn the grid letters off by default
 
          
@@ -192,7 +204,7 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
 		// them together and not encroaching on the main rectangle.
 		layout.placeTheChatAndLog(chatRect, minChatW, chatHeight,3*minChatW/2,3*chatHeight/2,logRect,
 				minLogW, minLogH, minLogW*3/2, minLogH*3/2);
-	   	layout.placeDoneEdit(buttonW,buttonW,doneRect,editRect);
+layout.placeDoneEdit(buttonW,buttonW,doneButton,editRect);
 		layout.placeTheVcr(this,vcrW,vcrW*3/2);
 	
 
@@ -222,7 +234,7 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
 		//
 	    int stateY = boardY-stateH;
 	    int stateX = boardX;
-	    placeStateRow( stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,noChatRect);
+placeStateRow( stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,numberMenu,eyeRect,noChatRect);
 		G.SetRect(boardRect,boardX,boardY,boardW,boardH);
         G.SetRect(passButton,boardX+ CELLSIZE,boardY + CELLSIZE,CELLSIZE*3,CELLSIZE*3/2);
 		
@@ -369,6 +381,8 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
     	Hashtable<VoloCell,VoloMovespec> selectDests = gb.getSelectDests();
     	VoloBlob orangeZone = gb.getReserveSet(0);
     	VoloBlob blueZone = gb.getReserveSet(1);
+    	boolean showMoves = eyeRect.isOnNow();
+    	numberMenu.clearSequenceNumbers();
 
         // using closestCell is preferable to G.PointInside(highlight, xpos, ypos, CELLRADIUS)
         // because there will be no gaps or overlaps between cells.
@@ -399,11 +413,8 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
                 highlight.awidth = 2*CELLSIZE/3;
                 highlight.spriteColor = Color.red;
             }
-            
-            if((cell==startLine) || (selectDests.get(cell)!=null)||(cell==endLine) || (slideDests.get(cell)!=null))
-            {
-            	StockArt.SmallO.draw(gc,this,CELLSIZE*2,xpos,ypos,null);
-            }
+            numberMenu.saveSequenceNumber(cell,xpos,ypos);
+
             if((orangeZone!=null) && (orangeZone.contains(cell)))
         	{  VoloChip.BlueO.draw(gc,this,CELLSIZE/3,xpos,ypos,null);
         	}
@@ -411,6 +422,27 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
           	{  VoloChip.OrangeO.draw(gc,this,CELLSIZE/3,xpos,ypos,null);
           	}
           }
+        // markers, ghosts and move numbers are drawn after all the birds, so they're not covered
+        for(VoloCell cell = gb.allCells; cell!=null; cell=cell.next)
+        {	int ypos = G.Bottom(brect) - gb.cellToY(cell);
+        	int xpos = G.Left(brect) + gb.cellToX(cell);
+        	// the current line selection is always shown, the available moves only if the eye is open
+        	if((cell==startLine) || (cell==endLine) 
+        			|| (showMoves && ((selectDests.get(cell)!=null) || (slideDests.get(cell)!=null))))
+        	{
+        		StockArt.SmallO.draw(gc,this,CELLSIZE*2,xpos,ypos,null);
+        	}
+        	// ghosts of birds removed by clearing a zone
+        	if((cell.topChip()==null)
+        			&& (cell.lastContents!=null)
+        			&& (cell.lastCaptured>0)
+        			&& (numberMenu.getVisibleNumber(cell.lastCaptured)>0))
+        	{
+        		cell.lastContents.draw(gc,this,gb.cellSize()*2/3,xpos,ypos,null);
+        		StockArt.SmallX.draw(gc,this,gb.cellSize(),xpos,ypos,null);
+        	}
+        }
+        numberMenu.drawSequenceNumbers(gc,gb.cellSize(),labelFont,labelColor);
     }
 
     /**
@@ -457,6 +489,8 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
        
        gameLog.redrawGameLog(gc, nonDragSelect, logRect, boardBackgroundColor);
        drawBoardElements(gc, gb, boardRect, ourTurnSelect);
+       eyeRect.activateOnMouse = true;
+       eyeRect.draw(gc,nonDragSelect);
        
        boolean planned = plannedSeating();
        commonPlayer pl = getPlayerOrTemp(gb.whoseTurn);
@@ -487,8 +521,7 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
 			// we let the board be the ultimate arbiter of if the "done" button
 			// is currently active.
 			if(!planned && !autoDoneActive()) 
-				{handleDoneButton(gc,messageRotation,doneRect,(gb.DoneState() ? buttonSelect : null), 
-					HighlightColor, rackBackGroundColor);
+				{ doneButton.show(gc,messageRotation,gb.DoneState() ? buttonSelect : null);
 				}
 			
 			handleEditButton(gc,messageRotation,editRect,buttonSelect, selectPos,HighlightColor, rackBackGroundColor);
@@ -524,6 +557,8 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
      public boolean Execute(commonMove mm,replayMode replay)
     {	
         handleExecute(bb,mm,replay);
+        // record where the boundaries in move numbers lie
+        numberMenu.recordSequenceNumber(bb.activeMoveNumber());
         startBoardAnimations(replay,bb.animationStack,bb.cellSize(),MovementStyle.Simultaneous);
 		lastDropped = bb.lastDroppedObject;	// this is for the image adjustment logic
 		if(replay.animate) { playSounds(mm); }
@@ -813,7 +848,10 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
         {
         default:
         	throw G.Error("Hit Unknown: %s", hitObject);
-        case BoardLocation:	// we hit an occupied part of the board 
+        case ToggleEye:
+        	eyeRect.toggle();
+        	break;
+        case BoardLocation:	// we hit an occupied part of the board
 			switch(state)
 			{
 			default: throw G.Error("Not expecting drop on filled board in state %s",state);
@@ -1017,5 +1055,8 @@ public class VoloViewer extends CCanvas<VoloCell,VoloBoard> implements VoloConst
             setComment(comments);
         }
     }
-}
 
+	public int getLastPlacement() {
+		return bb.lastPlacedIndex;
+	}
+}

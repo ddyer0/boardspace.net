@@ -631,7 +631,9 @@ public abstract class InternationalStrings implements Config
      	langField.add(m);
      	for(String lang : languages) 
 			 { if(!lang.equalsIgnoreCase(current))
-				 {JMenuItem mi = new JMenuItem(s.get(lang),lang);
+				 {String name = s.get(languageInLanguageKey(lang,"c"));
+				  if(name==null) { name = s.get(lang); }
+				  JMenuItem mi = new JMenuItem(s.get(lang),lang);
 			      mi.addActionListener(ev);
 			 	  langField.add(mi);
 				 }
@@ -662,4 +664,4 @@ public abstract class InternationalStrings implements Config
     		 }}
     	 	return(false);
      }
-}
+}

@@ -161,7 +161,7 @@ public class StockArt extends DrawableImage<StockArt> implements Digestable{
 	public static StockArt Scrim =  new StockArt("scrim-nomask",defaultAdjust);
 	public static StockArt TransparentScrim = new StockArt("scrim",defaultAdjust);
 	public static StockArt Gear = new StockArt("gear-nomask.png",defaultAdjust);
-
+	public static StockArt RedPin = new StockArt("red-pushpin",defaultAdjust);
 	//public static StockArt GreenLight = new StockArt("green-light",new double[]{0.5,0.5,1.0});
 	public static StockArt RedLight = new StockArt("red-light",new double[]{0.5,0.5,1.0});
 	//public static StockArt OffLight = new StockArt("off-light",new double[]{0.5,0.5,1.0});

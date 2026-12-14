@@ -60,7 +60,8 @@ public interface StacConstants
     	Blue_Chip_Pool("Blue"),
         BoardLocation(null),
         ChipLocation(null),
-        ReverseViewButton(null);
+        ReverseViewButton(null),
+        ToggleEye(null);
     	String shortName = name();
     	public String shortName() { return(shortName); }
     	StacId(String sn) { if(sn!=null) { shortName = sn; }}

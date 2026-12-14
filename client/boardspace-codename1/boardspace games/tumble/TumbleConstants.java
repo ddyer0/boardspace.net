@@ -34,7 +34,8 @@ public interface TumbleConstants
     	White_Chip_Pool("W"),
     	BoardLocation(null),
     	ZoomSlider(null),
-    	ReverseViewButton(null),;
+    	ReverseViewButton(null),
+    	ToggleEye(null),;
 
 	   	String shortName = name();
 		public String shortName() { return(shortName); }

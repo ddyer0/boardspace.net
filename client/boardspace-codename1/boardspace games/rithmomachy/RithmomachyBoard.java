@@ -121,6 +121,11 @@ class RithmomachyBoard extends rectBoard<RithmomachyCell> implements BoardProtoc
     public CaptureStack availableCaptures = new CaptureStack();
     public boolean mixedPyramidCaptures = false;
     
+    // bookkeeping for the move numbering display, modeled on chess
+    int lastPlacedIndex = 1;
+    int previousLastPlaced = -1;
+    int previousLastEmptied = -1;
+    
     //
     // private variables
     //
@@ -262,6 +267,9 @@ class RithmomachyBoard extends rectBoard<RithmomachyCell> implements BoardProtoc
         AR.copy(chips_on_board,from_b.chips_on_board);
         board_state = from_b.board_state;
         unresign = from_b.unresign;
+        lastPlacedIndex = from_b.lastPlacedIndex;
+        previousLastPlaced = from_b.previousLastPlaced;
+        previousLastEmptied = from_b.previousLastEmptied;
         if(G.debug()) { sameboard(from_b); }
    }
     public void doInit(String gtype,long rv)
@@ -277,6 +285,8 @@ class RithmomachyBoard extends rectBoard<RithmomachyCell> implements BoardProtoc
     	captured = new RithmomachyCell[2];
     	captureStack.clear();
     	availableCaptures.clear();
+    	lastPlacedIndex = 1;
+    	previousLastPlaced = previousLastEmptied = -1;
     	setStartingPosition(startingPosition);
     	setForwardColumn(forwardColumn);
        	Random r = new Random(67246765);
@@ -644,6 +654,8 @@ class RithmomachyBoard extends rectBoard<RithmomachyCell> implements BoardProtoc
 	   		default: throw G.Error("Not expecting rackLocation %s",dr.rackLocation);
 			case BoardLocation: 
 				pickedStack.moveStack(dr); 
+				dr.lastPlaced = previousLastPlaced;
+				lastPlacedIndex--;
 				break;
 			case White_Chip_Pool:	// treat the pools as infinite sources and sinks
 			case Black_Chip_Pool:	
@@ -666,8 +678,12 @@ class RithmomachyBoard extends rectBoard<RithmomachyCell> implements BoardProtoc
     		default: throw G.Error("Not expecting rackLocation %s",ps.rackLocation);
     		case White_Chip_Pool:
     		case Black_Chip_Pool:	
-    		case BoardLocation: ps.moveStack(pickedStack); 
+    			ps.moveStack(pickedStack); 
     			break;	// don't add back to the pool
+    		case BoardLocation: 
+    			ps.moveStack(pickedStack); 
+    			ps.lastEmptied = previousLastEmptied;
+    			break;
     		}
      	}
      }
@@ -682,8 +698,13 @@ class RithmomachyBoard extends rectBoard<RithmomachyCell> implements BoardProtoc
 		default: throw G.Error("Not expecting rackLocation %s",c.rackLocation);
 		case White_Chip_Pool:
 		case Black_Chip_Pool:	
+			c.moveStack(pickedStack); 
+			break;
 		case BoardLocation: 
 			c.moveStack(pickedStack); 
+			previousLastPlaced = c.lastPlaced;
+			c.lastPlaced = lastPlacedIndex;
+			lastPlacedIndex++;
 			break;
 		}
        	droppedDestStack.push(c);
@@ -736,6 +757,8 @@ class RithmomachyBoard extends rectBoard<RithmomachyCell> implements BoardProtoc
 		default: throw G.Error("Not expecting rackLocation %s",c.rackLocation);
 		case BoardLocation: 
 			pickedStack.moveStack(c); 
+			previousLastEmptied = c.lastEmptied;
+			c.lastEmptied = lastPlacedIndex;
 			break;
 		case White_Chip_Pool:
 		case Black_Chip_Pool:	
@@ -853,8 +876,10 @@ class RithmomachyBoard extends rectBoard<RithmomachyCell> implements BoardProtoc
     				animationStack.push(c);
     				animationStack.push(captured[next]);
     			}
+    			c.lastCaptured = lastPlacedIndex;
     			while( (ch = c.topChip())!=null) 
     			{
+    			 c.lastContents = ch;		// ends with the base of the captured stack
     			 captured[next].addChip(ch);
     			 c.removeTop();
     			 capturedValue[next] += ch.value;
@@ -868,6 +893,8 @@ class RithmomachyBoard extends rectBoard<RithmomachyCell> implements BoardProtoc
 			if(ind>=0)
 				{int chColor = playerIndex(ch);
 				 c.removeChipAtIndex(ind);
+				 c.lastCaptured = lastPlacedIndex;
+				 c.lastContents = ch;
 				 capturedValue[chColor]+=ch.value;
     		     captured[chColor].addChip(ch);
 			     captureStack.push(c);

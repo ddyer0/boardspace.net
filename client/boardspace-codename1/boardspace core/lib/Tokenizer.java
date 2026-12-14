@@ -235,5 +235,43 @@ public class Tokenizer implements Enumeration<String>
 		if(end=='Z') { return (char)(end+off); }
 		throw G.Error("parse error for %s",n);
 	}
+	/** count the words in a string */
+	public static int countWords(String text) {
+		Tokenizer tok = new Tokenizer(text);
+		int n=0;
+		while(tok.hasMoreTokens()) { n++; tok.nextToken(); }
+		return n;
+	}
+	/**
+	 * similarity of two strings as the percent of shared distinct words, 0-1,
+	 * ignoring case and punctuation.
+	 */
+	public static double similarity(String a, String b)
+	{
+		SimpleHashSet<String> wa = wordSet(a);
+		SimpleHashSet<String> wb = wordSet(b);
+		int max = Math.max(wa.size(), wb.size());
+		if (max == 0) { return 100; }      // neither has any words
+		int shared = 0;
+		for (String w : wa)
+		{
+			if (wb.contains(w)) { shared++; }
+		}
+		return (double)shared / max;
+	}
 
+	// the distinct alphanumeric words of s, lowercased so matching ignores case
+	private static SimpleHashSet<String> wordSet(String s)
+	{
+		SimpleHashSet<String> words = new SimpleHashSet<String>();
+		if (s != null)
+		{
+			Tokenizer tok = new Tokenizer(s, true);
+			while (tok.hasMoreElements())
+			{
+				words.add(tok.nextElement().toLowerCase());
+			}
+		}
+		return words;
+	}
 }

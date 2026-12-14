@@ -34,10 +34,31 @@ class CellStack extends OStack<VoloCell>
  * @author ddyer
  *
  */
-public class VoloCell extends chipCell<VoloCell,VoloChip> implements VoloConstants
+public class VoloCell extends chipCell<VoloCell,VoloChip> implements VoloConstants,PlacementProvider
 {	
 	int sweep_counter;		// the sweep counter for which blob is accurate
 	int cellNumber = -1;
+	int lastPlaced = -1;			// sequence number when a bird last landed here
+	int lastEmptied = -1;			// sequence number when a bird last left here
+	int lastCaptured = -1;			// sequence number when a bird was removed by clearing a zone
+	VoloChip lastContents = null;	// the bird that was removed
+	public int getLastPlacement(boolean empty) 
+	{	return empty ? lastEmptied : lastPlaced;
+	}
+	public void copyFrom(VoloCell ot)
+	{	super.copyFrom(ot);
+		lastPlaced = ot.lastPlaced;
+		lastEmptied = ot.lastEmptied;
+		lastCaptured = ot.lastCaptured;
+		lastContents = ot.lastContents;
+	}
+	public void reInit()
+	{	super.reInit();
+		lastPlaced = -1;
+		lastEmptied = -1;
+		lastCaptured = -1;
+		lastContents = null;
+	}
 	public VoloCell(Random r,VoloId rack) { super(r,rack); }		// construct a cell not on the board
 	public VoloCell(VoloId rack,char c,int r) 		// construct a cell on the board
 	{	super(cell.Geometry.Hex,rack,c,r);

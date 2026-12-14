@@ -94,12 +94,19 @@ public class BSDate extends SystemDate
 			}
 			return(false);
 	}
-	private static boolean isMonth(String d)
+	private static String longMonths[] = 
+		{"january","february","march","april","may","june",
+		 "july","august","september","october","november","december"};
+	/**
+	 * @param d
+	 * @return true if d is the english name of a month, or an abbreviation of at least 
+	 * 3 letters such as Sep or Sept.  Words like "Marco" or "Decker" are not months.
+	 */
+	public static boolean isMonth(String d)
 	{
 			if(d!=null && d.length()>=3)
-			{
-				String sub = d.substring(0,3);
-				for(String w : months) { if(w.equalsIgnoreCase(sub)) { return(true); }}
+			{	String ld = d.toLowerCase();
+				for(String w : longMonths) { if(w.startsWith(ld)) { return(true); }}
 			}
 			return(false);
 	}
@@ -178,8 +185,25 @@ public class BSDate extends SystemDate
 	private static String koreanYear = "\ub144";
 	private static String koreanMonth = "\uc6d4";
 	private static String koreanDay = "\uc77c";
-	private static String delims = ",-//: "+koreanYear+koreanDay+koreanMonth;
+	// . and _ so file names like games-Aug-23-2020.zip can be parsed
+	private static String delims = ",-//:._ "+koreanYear+koreanDay+koreanMonth;
+	/**
+	 * @param text
+	 * @return true if text contains a complete date, see {@link #simpleDateParse(String,long)}
+	 */
+	public static boolean containsDate(String text)
+	{	return simpleDateParse(text,Long.MIN_VALUE)!=Long.MIN_VALUE;
+	}
 	private static long simpleDateParse(String time)
+	{	return simpleDateParse(time,new BSDate().getTime());
+	}
+	/**
+	 * parse an ad-hoc date/time string
+	 * @param time
+	 * @param defaultTime the value to return if there is no complete day/month/year
+	 * @return the time in milliseconds, or defaultTime
+	 */
+	public static long simpleDateParse(String time,long defaultTime)
 	{	Tokenizer tok = new Tokenizer(time.trim(),delims,true);
 		String month = null;
 		String year=null;
@@ -198,14 +222,23 @@ public class BSDate extends SystemDate
 			else if(tok.hasMoreTokens()) { str = tok.nextToken().toLowerCase(); }
 			if(str!=null)
 			{
+			// look ahead one token, so numbers followed by : can be recognized as times
+			if(nextTok==null && tok.hasMoreTokens()) { nextTok = tok.nextToken().toLowerCase(); }
 			if(koreanYear.equals(str) && isYearNumber(prevstr)) { year = prevstr; }
 			else if(koreanMonth.equals(str) && isMonthNumber(prevstr)) { month = months[G.IntToken(prevstr)-1]; ; }
 			else if (koreanDay.equals(str) && isDayNumber(prevstr)) { day = prevstr; }
 			else if(":".equals(str))
-			{	// time
+			{	// time, the hour is the number before the first :
 				if((hour==null) && isHourNumber(prevstr)) { hour=prevstr; }
-				else if(minute==null && isMinuteNumber(prevstr)) { minute=prevstr; }
-				else if(second==null && isMinuteNumber(prevstr)) { second=prevstr; }
+			}
+			else if(":".equals(prevstr))
+			{	// minutes and seconds are the numbers after a :
+				if(minute==null && isMinuteNumber(str)) { minute=str; }
+				else if(second==null && isMinuteNumber(str)) { second=str; }
+			}
+			else if(":".equals(nextTok) && Character.isDigit(str.charAt(0)))
+			{	// the hour before a :, which is not part of the date.  
+				// it's recorded when the : is processed
 			}
 			else {
 			if(isDayOfWeek(str)) { }
@@ -223,8 +256,8 @@ public class BSDate extends SystemDate
 				day = str;
 			}
 			else if(year==null && isYearNumber(str)) { year = str; }
-			else if(hour!=null && isPm(str)) { meridian=" p"; }
-			else if(hour!=null && isAm(str)) { meridian=" a"; }
+			else if(hour!=null && isPm(str)) { meridian=" PM"; }
+			else if(hour!=null && isAm(str)) { meridian=" AM"; }
 			else if(isTimezone(str)) 
 				{ timezone = " "+str.toUpperCase();
 				  if(timezone.equals(" WST")) { timezone = " PST"; }
@@ -240,11 +273,10 @@ public class BSDate extends SystemDate
 		{	if(hour==null) { hour = "00";} else if (hour.length()==1) { hour = "0"+hour; }
 			if(minute==null) { minute ="00"; } else if(minute.length()==1) { minute="0"+minute; }
 			if(second==null) { second = "00"; } else if(second.length()==1) { second="0"+second; }
-			String dateformat = "yyyy MMM dd HH:mm:ss";
-			if(!"".equals(meridian))
-			{
-				dateformat += " a";
-			}
+			// "16:30 pm" is already a 24 hour time
+			if(G.IntToken(hour)>12) { meridian = ""; }
+			// with am/pm, the hour is 1-12 rather than 0-23
+			String dateformat = "".equals(meridian) ? "yyyy MMM dd HH:mm:ss" : "yyyy MMM dd hh:mm:ss a";
 			if(timezone!=null ) { dateformat += " zzz"; }
 			else { timezone = ""; }
 			SimpleDateFormat sd = new SimpleDateFormat(dateformat,Locale.ENGLISH);
@@ -266,7 +298,7 @@ public class BSDate extends SystemDate
 				G.Advise(false,"Parse exception for %s %s",timezone,err);
 			}
 		}
-		return(new BSDate().getTime());
+		return(defaultTime);
 		
 	}
 	/** 

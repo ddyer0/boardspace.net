@@ -48,6 +48,7 @@ public interface RobotProtocol extends SimpleRobotProtocol
 	public static final int FILEBOT_LEVEL = 14;
 	public static final int SIMPLEBOT_LEVEL = 15;
 	public static final int Automa = 15;
+	public static final int PUZZLEBOT_LEVEL = 16;	// analysis robot for evaluating puzzle positions
 	public void setSearcher(CommonDriver c);
 	public CommonDriver getSearcher();
 	/**

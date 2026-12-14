@@ -26,7 +26,7 @@ import lib.*;
  * hive uses only alpha-beta
  */
 
-public class HivePlay extends commonRobot<HiveGameBoard> implements Runnable, HiveConstants, RobotProtocol
+public class HivePlay extends commonRobot<HiveGameBoard> implements Runnable, HiveConstants, RobotProtocol, PuzzleSearchProtocol
 {	
 	private boolean KILLER_HEURISTIC = false;
 	private boolean SAVE_TREE = false;				// debug flag for the search driver
@@ -71,6 +71,10 @@ public class HivePlay extends commonRobot<HiveGameBoard> implements Runnable, Hi
     	cc.Strategy = Strategy;
     	cc.sprintThreshold = sprintThreshold;
     	cc.sprintProgressThreshold = sprintProgressThreshold;
+    	cc.rootFilter = rootFilter;
+    	cc.rootFilterMoves = rootFilterMoves;
+    	cc.rootFilterDigest = rootFilterDigest;
+    	cc.rootFilterPlayer = rootFilterPlayer;
     	return(c);
     }
 
@@ -130,6 +134,7 @@ public class HivePlay extends commonRobot<HiveGameBoard> implements Runnable, Hi
     public CommonMoveStack  List_Of_Legal_Moves(Sthread threads[])
     {	// metering shows that using threads is a losing proposition
     	CommonMoveStack ml = getMoveList(movelist,null /* threads */);
+    	if(atPuzzleRoot()) { ml = filterRootMoves(ml); }
     	/*
         if(G.debug())
         {
@@ -500,6 +505,172 @@ public commonMove Random_Good_Move(Search_Driver search,int n,double dif)
         return (move);
     }
 
+
+ //
+ // puzzle analysis interface.  The robot should have been initialized as puzzlebot.
+ // Each search reports only its best move, whose evaluation is exact.  The moves
+ // considered at the top level can be restricted, which is how the values of
+ // other moves are obtained reliably.
+ //
+ private RootMoves rootFilter = RootMoves.All;
+ private commonMove rootFilterMoves[] = null;
+ private long rootFilterDigest = 0;
+ private int rootFilterPlayer = -1;
+ 
+ // true if move generation is for the top level of a restricted puzzle search.
+ // alpha-beta keeps track of the search depth, but monte carlo simulations don't
+ // unwind their moves, so recognize the root position itself.
+ private boolean atPuzzleRoot()
+ {	if(rootFilter==RootMoves.All) { return false; }
+	return MONTEBOT 
+			? ((board.whoseTurn==rootFilterPlayer) && (board.Digest()==rootFilterDigest))
+			: (boardSearchLevel==0);
+ }
+ public PuzzleValues puzzleValues()
+ {	return MONTEBOT ? PuzzleValues.WinRate : PuzzleValues.Evaluation;
+ }
+ 
+ private boolean inRootFilterMoves(commonMove m)
+ {	for(commonMove f : rootFilterMoves) { if(m.Same_Move_P(f)) { return true; }}
+	return false;
+ }
+ // restrict the top level moves for puzzle searches
+ private CommonMoveStack filterRootMoves(CommonMoveStack ml)
+ {	switch(rootFilter)
+	{
+	default: throw G.Error("Not expecting root filter %s",rootFilter);
+	case All: 
+		return ml;
+	case Only:
+	case Except:
+		{
+		boolean only = rootFilter==RootMoves.Only;
+		CommonMoveStack filtered = new CommonMoveStack();
+		for(int i=0,lim=ml.size(); i<lim; i++)
+		{	commonMove m = ml.elementAt(i);
+			if(inRootFilterMoves(m)==only) { filtered.push(m); }
+		}
+		return filtered;
+		}
+	}
+ }
+ 
+ public commonMove[] puzzleRootMoves(BoardProtocol position)
+ {	GameBoard = (HiveGameBoard)position;
+	PrepareToMove(GameBoard.whoseTurn);
+	boardSearchLevel = 0;
+	CommonMoveStack ml = getMoveList(new CommonMoveStack(),null);
+	commonMove result[] = new commonMove[ml.size()];
+	for(int i=0;i<result.length;i++) { result[i] = ml.elementAt(i); }
+	return result;
+ }
+ 
+ public commonMove puzzleSearch(BoardProtocol position,PuzzleSearch kind,RootMoves which,commonMove... moves)
+ {	
+	GameBoard = (HiveGameBoard)position;
+	PrepareToMove(GameBoard.whoseTurn);
+	if(board.DoneState() || (board.pickedObject!=null)) { return null; }	// not the start of a turn
+	sprintEnabled = false;
+	boardSearchLevel = 0;
+	initStats();
+	rootFilter = which;
+	rootFilterMoves = moves;
+	rootFilterPlayer = board.whoseTurn;
+	rootFilterDigest = board.Digest();
+	try
+	{
+		return MONTEBOT ? puzzleMonteCarloSearch(kind) : puzzleAlphaBetaSearch(kind);
+	}
+	finally
+	{
+		rootFilter = RootMoves.All;
+		rootFilterMoves = null;
+	}
+ }
+ 
+ // alpha-beta: the best move's evaluation is exact
+ private commonMove puzzleAlphaBetaSearch(PuzzleSearch kind)
+ {
+	int depth = MAX_DEPTH;
+	switch(kind)
+	{
+	default: throw G.Error("Not expecting puzzle search %s",kind);
+	case Deep:
+		depth = MAX_DEPTH;
+		break;
+	case Shallow:
+		depth = WEAKBOT_DEPTH;
+		break;
+	}
+	Search_Driver search_state = Setup_For_Search(depth,false);
+	commonMove result = null;
+	try
+	{
+		search_state.single_choice_optimization = false;	// a single move still needs its value
+		search_state.allow_good_enough = false;		// the exact value of the best move, even if it wins
+		search_state.good_enough_to_quit = VALUE_OF_WIN;
+		search_state.save_all_variations = false;
+		search_state.verbose = verbose;
+		search_state.max_threads = useThreads ? DEPLOY_THREADS: 0;
+		search_state.allow_best_killer = KILLER_HEURISTIC;
+		search_state.save_top_digest = false;
+		search_state.save_digest = false;
+		search_state.check_duplicate_digests = false;
+		if(search_state.Find_Static_Best_Move(0)!=null)
+		{
+		result = search_state.Best_Search_Move();	// the original, with its evaluation
+		}
+	}
+	finally
+	{
+		Accumulate_Search_Summary();
+		Finish_Search_In_Progress();
+	}
+	return result;
+ }
+ 
+ // monte carlo: the best move's win rate.  Pruning of hopeless children is turned off,
+ // and the result is given the win rate of its node as its evaluation.
+ private commonMove puzzleMonteCarloSearch(PuzzleSearch kind)
+ {
+	UCTMoveSearcher monte = new UCTMoveSearcher(this);
+	switch(kind)
+	{
+	default: throw G.Error("Not expecting puzzle search %s",kind);
+	case Deep:
+		monte.timePerMove = 20;
+		break;
+	case Shallow:
+		monte.timePerMove = 2;
+		break;
+	}
+	monte.save_top_digest = false;
+	monte.save_digest = false;
+	monte.alpha = 0.75;
+	monte.verbose = verbose;
+	monte.final_depth = MONTE_DEPTH_LIMIT*3;
+	monte.random_moves_per_second = 10000;
+	monte.max_random_moves_per_second = 40000;
+	monte.maxThreads = 0;	// threads don't work yet
+	monte.win_randomization = 0;
+	monte.dead_child_optimization = false;		// keep every branch, so the best is the real best
+	monte.single_choice_optimization = false;	// a single move still needs its value
+	commonMove best = monte.getBestMonteMove();
+	if(best!=null && monte.root!=null)
+	{
+		UCTNode root = monte.root;
+		for(int i=0,lim=root.getNoOfChildren(); i<lim; i++)
+		{	commonMove child = root.getChild(i);
+			UCTNode node = child.uctNode();
+			if((node!=null) && child.Same_Move_P(best))
+			{	best.setEvaluation(node.getWinrate());
+				return best;
+			}
+		}
+		best = null;	// no value available
+	}
+	return best;
+ }
 
  public commonMove DoMonteCarloFullMove()
  {	commonMove move = null;
