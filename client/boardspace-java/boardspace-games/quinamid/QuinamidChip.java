@@ -17,6 +17,7 @@
 package quinamid;
 
 
+import lib.G;
 import lib.Image;
 import lib.ImageLoader;
 import lib.Random;
@@ -78,6 +79,34 @@ public class QuinamidChip extends chip<QuinamidChip> implements QuinamidConstant
  
     public static QuinamidChip getBoard(int stack)
     {	return(CANONICAL_PIECE[BOARD_6_INDEX+stack]);
+    }
+    /**
+     * the art for a board movement, used by the last move annotation and the game log
+     * @param shift
+     * @param solid if true, use the solid black arrows, which show better in the game log
+     * @return a direction arrow for shifts, a swing arrow for rotations
+     */
+    public static lib.Drawable movementIcon(QIds shift,boolean solid)
+    {	switch(shift)
+    	{
+    	case MoveRight: return solid ? lib.StockArt.SolidRightArrow : MovementZone.Move_Right.arrow;
+    	case MoveLeft: return solid ? lib.StockArt.SolidLeftArrow : MovementZone.Move_Left.arrow;
+    	case MoveUp: return solid ? lib.StockArt.SolidUpArrow : MovementZone.Move_Up.arrow;
+    	case MoveDown: return solid ? lib.StockArt.SolidDownArrow : MovementZone.Move_Down.arrow;
+    	case RotateCW: return lib.StockArt.SwingCW;
+    	case RotateCCW: return lib.StockArt.SwingCCW;
+    	case Blue_Chip_Pool:
+    	case Red_Chip_Pool:
+    	case BoardLocation:
+    	case Board_A:
+    	case Board_B:
+    	case Board_C:
+    	case Board_D:
+    	case Board_E:
+    	case NoMovement:
+    	case ShowHelp:
+    	default: throw G.Error("Not expecting movement %s",shift);
+    	}
     }
 	public static QuinamidChip getChip(int color)
 	{	return(CANONICAL_PIECE[color]);

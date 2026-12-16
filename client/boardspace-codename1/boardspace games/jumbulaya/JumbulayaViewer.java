@@ -77,6 +77,11 @@ public class JumbulayaViewer extends CCanvas<JumbulayaCell,JumbulayaBoard> imple
     private Color chatBackgroundColor = new Color(235,235,235);
     private Color rackBackGroundColor = new Color(192,192,192);
     private Color boardBackgroundColor = new Color(220,165,155);
+    private Color rackIdleColor = new Color(160,160,160);
+    private Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
     private Color newLetterColor = new Color(0.25f,0.25f,1.0f);
     private Color tempLetterColor = new Color(0.1f,0.5f,0.1f);
     private Dictionary dictionary = Dictionary.getInstance();
@@ -145,6 +150,7 @@ public class JumbulayaViewer extends CCanvas<JumbulayaCell,JumbulayaBoard> imple
         int randomKey = info.getInt(OnlineConstants.RANDOMSEED,-1);
         
         super.init(info,frame);
+        addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
         
         // the prevents racking back and forth when picking a tile from the
         // rack in review mode.  See comments in commonCanvas
@@ -277,7 +283,7 @@ public class JumbulayaViewer extends CCanvas<JumbulayaCell,JumbulayaBoard> imple
     	layout.placeRectangle(logRect,minLogW, minLogW, minLogW*3/2, minLogW*3/2,BoxAlignment.Edge,true);
     	layout.placeTheVcr(this,vcrw,vcrw/2);
     	layout.alwaysPlaceDone = false;
-       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneRect,editRect,planned?null:startJRect);
+layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,planned?null:startJRect);
     	G.copy(endJRect,startJRect);
       	int doneW = G.Width(editRect);
        	layout.placeRectangle(passButton, doneW,doneW/2,BoxAlignment.Center);
@@ -1174,7 +1180,7 @@ public void setLetterColor(Graphics gc,JumbulayaBoard gb,JumbulayaCell cell)
 			if(!planned)
 				{
 				boolean done = gb.DoneState();
-				handleDoneButton(gc,messageRotation,doneRect,(done ? buttonSelect : null),HighlightColor, rackBackGroundColor);		
+				doneButton.show(gc,messageRotation,done ? buttonSelect : null);
 				}
 			int apindex = allowed_to_edit ? gb.whoseTurn : getActivePlayer().boardIndex;
 			if(canStartJumbulaya(gb,apindex))

@@ -100,13 +100,14 @@ class ErrorTrace extends Error
 
 public abstract class Platform implements Config{
 
-private static InstallerPackage createInstallerPackage()
-{
-	InstallerPackage p = NativeLookup.create(InstallerPackage.class);
-	if(!checkSupport(p)) { p = null; }
-	return p;
-}
-
+	 private static InstallerPackage createInstallerPackage()
+	 {
+	 	InstallerPackage p = (InstallerPackage)MakeNative(InstallerPackage.class);
+	 	if(!checkSupport(p)) { p = null; }
+	 	return p;
+	 }
+	 
+	 
 	 protected static InstallerPackage installerPackage = createInstallerPackage();
 	 
 	 private static Object makeObject = new Object();
@@ -433,6 +434,7 @@ private static InstallerPackage createInstallerPackage()
     static public int getDisplayDPI()
     {
        	int dens = Display.getInstance().getDeviceDensity();
+       	Plog.log.addLog("codename1 device density : ",dens);
     	switch(dens)
     	{
      	case CN1Constants.DENSITY_LOW: 	return 120;
@@ -466,6 +468,7 @@ private static InstallerPackage createInstallerPackage()
     	if(checkSupport(installerPackage))
     	{
     	int raw = (int)installerPackage.getScreenDPI();
+    	Plog.log.addLog("installer native screen dpi : ",raw);
     	int stable = raw>>22;
     	int x = raw>>11 & 0x7ff;
     	int standard = raw & 0x7ff;
@@ -480,12 +483,14 @@ private static InstallerPackage createInstallerPackage()
     				: Math.max(x,codename1);
     			
     	screendpi = v;
+    	Plog.log.addLog("returned screenDPI : ",screendpi);
     	return v;
     	}
     	screendpi = codename1;
     	// note that allowing this to increase messes up the layouts for small screens on old iphones
     	if(G.isIOS()) { screendpi = Math.min(200,screendpi); }
-    	return codename1;
+    	Plog.log.addLog("returned screenDPI : ",screendpi);
+    	return screendpi;
     }
     
     static public int getRealScreenDPI()
@@ -510,7 +515,6 @@ private static InstallerPackage createInstallerPackage()
     	double den = getRealScreenDPI();// convert to inches
     	int w = getScreenWidth();
     	int h = getScreenHeight();
-    	
     	return("w="+w+" h="+h+" d="+den+" "+(w/den)+"\" x "+(h/den)+"\"");
     }
     
@@ -953,11 +957,16 @@ public static int getAbsoluteX(Component c) { return(c.getAbsoluteX()); }
 
 	@SuppressWarnings("unchecked")
 	public static NativeInterface MakeNative(Class<?>n)
-    {	
-    	NativeInterface nat = (NativeLookup.create((Class<NativeInterface>)n));
-    	if(!checkSupport(nat)) { nat = null; }
-    	return nat;
+    {	try {
+    	return(NativeLookup.create((Class<NativeInterface>)n));
+    	}
+    	catch (Throwable err)
+    	{
+    	G.print("Makenative ",n," failed : ",err);
+    	}
+    return null;
     }
+		
 	public static void writeTextToClipboard(String s) {
 		//System.out.println("S '"+s+"'");
 		Display.getInstance().copyToClipboard(s);
@@ -1004,7 +1013,7 @@ public static int getAbsoluteX(Component c) { return(c.getAbsoluteX()); }
 	 	}
 		 catch (Throwable err) 
 		 {
-			 G.print(s," native interface not supported",err);
+			 G.print(s," native interface not supported ",err);
 		 }
 	 	return false;
 	 }

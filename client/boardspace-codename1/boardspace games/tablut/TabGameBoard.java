@@ -471,14 +471,14 @@ class TabGameBoard extends rectBoard<TabCell> implements BoardProtocol,TabConsta
     //
     // change whose turn it is, increment the current move number
     //
-    public void setNextPlayer()
+    public void setNextPlayer(replayMode replay)
     {
         switch (board_state)
         {
-        default:
-        	throw G.Error("Move not complete, can't change the current player");
         case PUZZLE_STATE:
             break;
+        default:
+         	if(replay==replayMode.Live) { throw G.Error("Move not complete, can't change the current player"); }
         case REARRANGE_GOLD_STATE:
         case REARRANGE_SILVER_STATE:
         case CONFIRM_SWAP_STATE:
@@ -755,7 +755,7 @@ class TabGameBoard extends rectBoard<TabCell> implements BoardProtocol,TabConsta
    	}
 
     }
-    private void doDone()
+    private void doDone(replayMode replay)
     {	
         acceptPlacement();
         lastPlacedIndex++;
@@ -775,7 +775,7 @@ class TabGameBoard extends rectBoard<TabCell> implements BoardProtocol,TabConsta
         		  setState(TablutState.GAMEOVER_STATE); 
         		}
         	else 
-        	{	setNextPlayer();
+        	{	setNextPlayer(replay);
         		setNextStateAfterDone();
         	}
         }
@@ -838,7 +838,7 @@ void doSwap()
 			break;
         case MOVE_DONE:
         	if(!breakthru) { doCaptures(droppedDest,replay); }	// custodial captures
-         	doDone();
+         	doDone(replay);
             break;
         case MOVE_MOVE:	// used by the robots
         	pickFromBoard(getCell(m.from));
@@ -1333,7 +1333,7 @@ void doSwap()
             			? ((capturedChip==null) ? 0 : capturedChip.index+1)
             			: doCaptures(getCell(m.to),replayMode.Replay);
             	} else { m.capture_mask=0; }
-                doDone();
+                doDone(replayMode.Replay);
             }
             else if(breakthru && (board_state==TablutState.PLAY2_STATE))
             {	// first half of a two ship move

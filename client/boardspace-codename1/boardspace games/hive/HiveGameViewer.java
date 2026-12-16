@@ -1125,6 +1125,12 @@ public class HiveGameViewer extends CCanvas<HiveCell,HiveGameBoard> implements H
 	this game is profoundly damaged, robot made an illegal second move
 		219567 files visited 1 problems
 
+		12/16/2026
+		234485: play Problem in zip file:G:\share\projects\boardspace-html\htdocs\hive\hivegames\hivegames\archive-2025\games-Jul-28-2025.zip HV-skywalker4-WeakBot-2025-07-25-1615.sgf lib.ErrorX: Not expecting pickb in state PLAY_OR_SWAP_STATE
+resign suggested 0
+
+240734 files visited 1 problems
+
      */
     public void ReplayMove(sgf_node no)
     {
@@ -1189,5 +1195,44 @@ public class HiveGameViewer extends CCanvas<HiveCell,HiveGameBoard> implements H
 		return b.lastPlacement;
 	}
 
+
+    //
+    // puzzle selection, using the common PuzzleRater.  Hive positions are rated as
+    // "interesting": the obvious move, the best move, and the move played disagree.
+    // These are the hive-specific parts, from PuzzleGameProtocol.
+    //
+    public PuzzleSearchProtocol newPuzzleBot(BoardProtocol position)
+    {	HivePlay bot = (HivePlay)newRobotPlayer();
+    	bot.InitRobot(this, sharedInfo, position, null, RobotProtocol.PUZZLEBOT_LEVEL);
+    	return bot;
+    }
+    // opening positions are a matter of theory, not puzzles
+    public boolean puzzleCandidate(BoardProtocol position)
+    {	HiveGameBoard before = (HiveGameBoard)position;
+    	int who = before.whoseTurn;
+    	return (before.pickedObject==null)
+    			&& before.hasPlayedQueen(who)
+    			&& before.hasPlayedQueen(who^1);
+    }
+    // a turn is a single move in hive.  Identify it by the position it produces, because
+    // the game record has the user interface's steps rather than the robot's moves.
+    public commonMove puzzlePlayedTurn(BoardProtocol position,BoardProtocol afterPosition,commonMove[] moves)
+    {	HiveGameBoard before = (HiveGameBoard)position;
+    	long target = afterPosition.Digest();
+    	for(commonMove m : moves)
+    	{	HiveGameBoard copy = before.cloneBoard();
+    		copy.RobotExecute((Hivemovespec)m);
+    		if(copy.Digest()==target) { return m; }
+    		if(copy.DoneState())
+    		{	copy.RobotExecute(new Hivemovespec("Done",copy.whoseTurn));
+    			if(copy.Digest()==target) { return m; }
+    		}
+    	}
+    	return null;
+    }
+    public double puzzleQuality(BoardProtocol before,BoardProtocol after)
+    {
+    	return new PuzzleRater(this).interesting(before,after);
+    }
 }
 

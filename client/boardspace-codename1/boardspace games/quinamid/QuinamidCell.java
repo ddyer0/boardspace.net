@@ -18,6 +18,7 @@ package quinamid;
 import lib.OStack;
 import lib.Random;
 
+import online.game.PlacementProvider;
 import online.game.chipCell;
 
 class CellStack extends OStack<QuinamidCell>
@@ -25,8 +26,27 @@ class CellStack extends OStack<QuinamidCell>
 	public QuinamidCell[] newComponentArray(int n) { return(new QuinamidCell[n]); }
 }
 
-public class QuinamidCell extends chipCell<QuinamidCell,QuinamidChip> implements QuinamidConstants
+public class QuinamidCell extends chipCell<QuinamidCell,QuinamidChip> implements QuinamidConstants,PlacementProvider
 {	QuinamidCell upLink = null;	// link to the EdgeBoard paired cell
+	// the move numbering is kept on the EdgeBoard cells, which carry the chips when the
+	// boards shift and rotate.  The cells of the flat board report the numbers of the 
+	// EdgeBoard cell they're currently linked to.
+	int lastPlaced = -1;			// sequence number when a chip was last placed here
+	int lastEmptied = -1;			// sequence number when a chip was last removed from here
+	public int getLastPlacement(boolean empty)
+	{	if(onBoard && (upLink!=null)) { return upLink.getLastPlacement(empty); }
+		return empty ? lastEmptied : lastPlaced;
+	}
+	public void copyFrom(QuinamidCell ot)
+	{	super.copyFrom(ot);
+		lastPlaced = ot.lastPlaced;
+		lastEmptied = ot.lastEmptied;
+	}
+	public void reInit()
+	{	super.reInit();
+		lastPlaced = -1;
+		lastEmptied = -1;
+	}
 	public QuinamidChip[] newComponentArray(int n) { return(new QuinamidChip[n]); }
 	// constructor
 	public QuinamidCell(char c,int r) 

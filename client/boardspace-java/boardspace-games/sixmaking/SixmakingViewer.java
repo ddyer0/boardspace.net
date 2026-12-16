@@ -41,6 +41,8 @@ import lib.HitPoint;
 import lib.InternationalStrings;
 import lib.LFrameProtocol;
 import lib.StockArt;
+import lib.TextButton;
+import lib.Toggle;
 import lib.Tokenizer;
 
 import static sixmaking.SixmakingMovespec.*;
@@ -74,6 +76,16 @@ public class SixmakingViewer extends CCanvas<SixmakingCell,SixmakingBoard> imple
     private Rectangle repRect = addRect("repRect");
     private Rectangle declineDrawRect = addRect("declineDraw");
     private Rectangle acceptDrawRect = addRect("acceptDraw");	
+    private Color rackIdleColor = new Color(170,155,132);
+    private Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
+    // the eye controls the display of available moves, as in chess
+    private Toggle eyeRect = new Toggle(this,"eye",
+			StockArt.NoEye,SixmakingId.ToggleEye,NoeyeExplanation,
+			StockArt.Eye,SixmakingId.ToggleEye,EyeExplanation
+			);
     private double chipScale = 0.75;
     /**
      * preload all the images associated with the game. This is delegated to the chip class.
@@ -97,6 +109,7 @@ public class SixmakingViewer extends CCanvas<SixmakingCell,SixmakingBoard> imple
      	int players_in_game = Math.max(2,info.getInt(OnlineConstants.PLAYERS_IN_GAME,2));
      	enableAutoDone = true;
      	super.init(info,frame);
+     	addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
        	// 
     	// for games that require some random initialization, the random key should be
     	// captured at this point and passed to the the board init too.
@@ -183,7 +196,7 @@ public class SixmakingViewer extends CCanvas<SixmakingCell,SixmakingBoard> imple
     			minLogW, minLogH, minLogW*3/2, minLogH*4/3);
        	layout.placeTheVcr(this,vcrw,vcrw*3/2);
    	
-       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneRect,editRect,repRect);
+layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,repRect);
        	layout.placeDrawGroup(fm, acceptDrawRect, declineDrawRect);
         
     	Rectangle main = layout.getMainRectangle();
@@ -213,7 +226,7 @@ public class SixmakingViewer extends CCanvas<SixmakingCell,SixmakingBoard> imple
     	//
         int stateY = boardY-stateH;
         int stateX = boardX;
-        placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,noChatRect);
+placeStateRow(stateX,stateY,boardW ,stateH,iconRect,stateRect,annotationMenu,numberMenu,eyeRect,noChatRect);
     	G.SetRect(boardRect,boardX,boardY,boardW,boardH);
  
     	
@@ -391,6 +404,8 @@ public class SixmakingViewer extends CCanvas<SixmakingCell,SixmakingBoard> imple
      	SixmakingCell dest = gb.getDest();		// also the current dest and source
      	SixmakingCell src = gb.getSource();
      	SixmakingCell last = gb.getPrevDest();	// and the other player's last move
+     	boolean showMoves = eyeRect.isOnNow();
+     	numberMenu.clearSequenceNumbers();
      	//
         // now draw the contents of the board and anything it is pointing at
         //
@@ -432,13 +447,30 @@ public class SixmakingViewer extends CCanvas<SixmakingCell,SixmakingBoard> imple
             {
             	StockArt.Dot.draw(gc,this,SQUARESIZE/4,xpos,ypos,null);
             }
+           numberMenu.saveSequenceNumber(cell,xpos,ypos);
         	}
+       	// the available moves are drawn after all the stacks, so they're not covered.
+       	// targets are the stacks that can be picked up, or the destinations if a stack is moving
+       	if(showMoves)
+       	{	for(Enumeration<SixmakingCell> e = targets.keys(); e.hasMoreElements();)
+       		{	SixmakingCell cell = e.nextElement();
+       			if(cell.onBoard)
+       			{
+       			int ypos = top -gb.cellToY(cell);
+       			int xpos = left + gb.cellToX(cell);
+       			StockArt.SmallO.draw(gc,this,SQUARESIZE/2,xpos,ypos,null);
+       			}
+       		}
+       	}
+       	numberMenu.drawSequenceNumbers(gc,sz,labelFont,labelColor);
     }
     public void drawAuxControls(Graphics gc,HitPoint highlight)
     {      	
        drawLiftRect(gc,liftRect,highlight,SixmakingChip.liftIcon.image);
        DrawChessRect(gc,highlight);
        DrawReverseMarker(gc,reverseViewRect,highlight);
+       eyeRect.activateOnMouse = true;
+       eyeRect.draw(gc,highlight);
     }
 
     //
@@ -483,8 +515,7 @@ public class SixmakingViewer extends CCanvas<SixmakingCell,SixmakingBoard> imple
 		if (vstate != SixmakingState.Puzzle)
         {
 			if(!planned && !autoDoneActive())
-				{handleDoneButton(gc,doneRect,(gb.DoneState() ? select : null), 
-					HighlightColor, rackBackGroundColor);
+				{ doneButton.show(gc,messageRotation,gb.DoneState() ? select : null);
 				}
 			handleEditButton(gc,messageRotation,editRect,select, highlight, HighlightColor, rackBackGroundColor);
         }
@@ -521,6 +552,8 @@ public class SixmakingViewer extends CCanvas<SixmakingCell,SixmakingBoard> imple
     {	
  
         handleExecute(b,mm,replay);
+        // record where the boundaries in move numbers lie
+        numberMenu.recordSequenceNumber(b.activeMoveNumber());
         startBoardAnimations(replay,b.animationStack,(int)(b.cellSize()*chipScale),MovementStyle.Stack);
         if(replay.animate) { playSounds(mm); }
  
@@ -644,6 +677,9 @@ private void playSounds(commonMove m)
         default:
         	throw G.Error("Hit Unknown: %s", hitObject);
 
+        case ToggleEye:
+        	eyeRect.toggle();
+        	break;
         case ReverseViewButton:
        	 b.setReverseY(!b.reverseY());
        	 generalRefresh();
@@ -804,5 +840,8 @@ private void playSounds(commonMove m)
             setComment(comments);
         }
     }
-}
 
+	public int getLastPlacement() {
+		return b.lastPlacedIndex;
+	}
+}

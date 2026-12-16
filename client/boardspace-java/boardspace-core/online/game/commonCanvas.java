@@ -3654,7 +3654,7 @@ public abstract class commonCanvas extends exCanvas
    */
   public boolean allowPartialUndo()
   {		
-	  	if(isPuzzleState() ) { return somethingIsMoving(); }
+	  	if(somethingIsMoving()) { return true; }
 
 	    if(allowUndo())
   		{

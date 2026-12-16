@@ -78,6 +78,9 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
     private IStack pickedHeight = new IStack();		// the height that was picked, ie 1=single 2=king
     private CellStack pickedSourceStack = new CellStack();
     private CellStack droppedDestStack = new CellStack();
+    int lastPlacedIndex = 1;			// sequence number for the move numbering
+    int previousLastPlaced = -1;		// for undo of the numbering
+    int previousLastEmptied = -1;
     private StateStack dropState = new StateStack();
     public SixmakingCell lastDest[] = {null,null};				// last spot the opponent dropped, for the UI
     public SixmakingCell lastSource[] = {null,null};			// last spor the opponent picked, for the UI
@@ -91,6 +94,7 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
   	private StateStack robotState = new StateStack();
   	private CellStack robotCell = new CellStack();
   	private IStack robotHeight=new IStack();
+  	private IStack robotIndex = new IStack();	// lastPlacedIndex before each robot move
   	private CellStack robotLast = new CellStack();
    	
 	// factory method
@@ -198,6 +202,9 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
         pickedHeight.copyFrom(from_b.pickedHeight);
         getCell(droppedDestStack,from_b.droppedDestStack);
         dropState.copyFrom(from_b.dropState);
+        lastPlacedIndex = from_b.lastPlacedIndex;
+        previousLastPlaced = from_b.previousLastPlaced;
+        previousLastEmptied = from_b.previousLastEmptied;
         board_state = from_b.board_state;
         lastProgressMove = from_b.lastProgressMove;
         lastDrawMove = from_b.lastDrawMove;
@@ -267,7 +274,10 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
 	    robotState.clear();
 	    robotLast.clear();
 	    robotHeight.clear();
+	    robotIndex.clear();
 	    robotCell.clear();
+	    lastPlacedIndex = 1;
+	    previousLastPlaced = previousLastEmptied = -1;
 	    whoseTurn = FIRST_PLAYER_INDEX;
 		acceptPlacement();
         AR.setValue(win,false);
@@ -397,6 +407,10 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
 			case Black_Chip_Pool:	
 			case BoardLocation: 
 				moveStack(dr,pickedStack,pickedHeight.top());
+				if(dr.onBoard)
+				{	dr.lastPlaced = previousLastPlaced;
+					lastPlacedIndex--;
+				}
 				break;
 	    	
 	    	}
@@ -412,6 +426,7 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
     		SixmakingCell ps = pickedSourceStack.pop();
     		int h = pickedHeight.pop();
     		moveStack(pickedStack,ps,h);
+    		if(ps.onBoard) { ps.lastEmptied = previousLastEmptied; }
 
      	}
      }
@@ -428,6 +443,11 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
 		case Black_Chip_Pool:
 		case BoardLocation:
 			moveStack(pickedStack,c,pickedStack.height());
+			if(c.onBoard)
+			{	previousLastPlaced = c.lastPlaced;
+				c.lastPlaced = lastPlacedIndex;
+				lastPlacedIndex++;
+			}
 			break;
 		}
     	dropState.push(board_state);
@@ -459,6 +479,10 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
 			pickedHeight.push(height);
 			break;
 	  	
+    	}
+    	if(c.onBoard)
+    	{	previousLastEmptied = c.lastEmptied;
+    		c.lastEmptied = lastPlacedIndex;
     	}
     	pickedSourceStack.push(c);
    }
@@ -882,6 +906,7 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
         robotCell.push(lastSource[whoseTurn]);
         robotCell.push(lastDest[whoseTurn]);
         robotHeight.push(lastHeight[whoseTurn]);
+        robotIndex.push(lastPlacedIndex);
         robotDepth++;
         if (Execute(m,replayMode.Replay))
         {	
@@ -946,6 +971,7 @@ class SixmakingBoard extends rectBoard<SixmakingCell> implements BoardProtocol,S
         lastHeight[whoseTurn] = robotHeight.pop();
         lastDest[whoseTurn] = robotCell.pop();
         lastSource[whoseTurn] = robotCell.pop();
+        lastPlacedIndex = robotIndex.pop();
 
         
   }

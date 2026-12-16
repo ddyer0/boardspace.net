@@ -2704,4 +2704,4 @@ public void ServerQuery(Session sess)
   	sess.restartable_pending=true;
   }
 }
-  }
+  }

@@ -87,6 +87,8 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
 		int level;		// stack level of this board the level of this board in the stack
 		int rot;		// clockwise quarter turn rotations of this board 
 		long randomv;	// base digest value for this board
+		int lastMoved = -1;		// sequence number when this board was last shifted or rotated
+		QIds lastDirection = null;	// the direction it moved
 		// this one dimensional array represents a walk around the edge of a 
 		// board that's size x size.  So the contents will be (4*(size-1)) cells long
 		QuinamidCell contents[] = null;
@@ -115,6 +117,10 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
 			for(int lim = contents.length-1; lim>=0; lim--) 
 				{ contents[lim].chip=null;
 				  contents[lim].upLink=null; 
+				  contents[lim].lastPlaced = -1;
+				  contents[lim].lastEmptied = -1;
+				  lastMoved = -1;
+				  lastDirection = null;
 				} 
 		}
 		public void sameBoard(EdgeBoard from_b)
@@ -133,6 +139,8 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
 			rot=from_b.rot;
 			chipCount[0]=from_b.chipCount[0];
 			chipCount[1]=from_b.chipCount[1];
+			lastMoved = from_b.lastMoved;
+			lastDirection = from_b.lastDirection;
 			for(int idx = contents.length-1; idx>=0; idx--) { contents[idx].copyFrom(from_b.contents[idx]); }
 		}
 
@@ -305,6 +313,14 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
     public QuinamidChip pickedObject = null;
     private QuinamidCell pickedSource = null;
     private QuinamidCell droppedDest = null;
+    int lastPlacedIndex = 1;			// sequence number for the move numbering
+    private int previousLastPlaced = -1;	// for undo of the numbering
+    private int previousLastEmptied = -1;
+    private IStack robotIndex = new IStack();	// lastPlacedIndex before each robot move
+    // undo information for the numbering of board moves: the previous lastMoved and
+    // lastDirection of the moved board.  The robot can move the same board again
+    // deeper in its search, so a single previous value isn't enough.
+    private IStack boardMoveUndo = new IStack();
     private int lastMovedBoard = -1;
     private QIds lastMovedDirection = null;
     private int nextMovedBoard = -1;
@@ -494,6 +510,10 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
         lastMovedBoard = from_b.lastMovedBoard;
         lastMovedDirection = from_b.lastMovedDirection;
         nextMovedBoard = from_b.nextMovedBoard;
+        lastPlacedIndex = from_b.lastPlacedIndex;
+        previousLastPlaced = from_b.previousLastPlaced;
+        previousLastEmptied = from_b.previousLastEmptied;
+        boardMoveUndo.copyFrom(from_b.boardMoveUndo);
         board_state = from_b.board_state;
         unresign = from_b.unresign;
 
@@ -517,6 +537,10 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
         Init_Standard(gtype);
         allCells.setDigestChain(r);
         moveNumber = 1;
+        lastPlacedIndex = 1;
+        previousLastPlaced = previousLastEmptied = -1;
+        robotIndex.clear();
+        boardMoveUndo.clear();
         lastMovedBoard = -1;
         nextMovedDirection = null;
         lastMovedDirection = null;
@@ -687,6 +711,10 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
     if(dr!=null)
     	{
     	droppedDest = null;
+    	if(dr.onBoard)
+    	{	dr.upLink.lastPlaced = previousLastPlaced;
+    		lastPlacedIndex--;
+    	}
     	pickedObject = removeTop(dr);
     	}
     }
@@ -701,6 +729,7 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
     	pickedSource=null;
     	pickedObject = null;
     	addChip(ps,po);
+    	if(ps.onBoard) { ps.upLink.lastEmptied = previousLastEmptied; }
     	}
      }
     // 
@@ -716,6 +745,11 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
         case BoardLocation: // an already filled board slot.
         	addChip(c,pickedObject);
         	pickedObject = null;
+        	{	// number the EdgeBoard cell, which carries the chip when boards move
+        		QuinamidCell partner = c.upLink;
+        		previousLastPlaced = partner.lastPlaced;
+        		partner.lastPlaced = lastPlacedIndex++;
+        	}
         	break;
         case Blue_Chip_Pool:		// back in the pool
         case Red_Chip_Pool:		// back in the pool
@@ -773,6 +807,9 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
         	throw G.Error("Not expecting source %s", c);
         case BoardLocation:
          	{
+        	QuinamidCell partner = c.upLink;
+        	previousLastEmptied = partner.lastEmptied;
+        	partner.lastEmptied = lastPlacedIndex;
         	pickedObject = removeTop(c);
          	break;
          	}
@@ -900,6 +937,9 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
     private void doShiftOrRotate(int source,QIds shiftcode,boolean undo)
     {	G.Assert(undo || (source!=lastMovedBoard), "can't move the same board twice");
      	EdgeBoard movee = stackedBoards[source];
+     	// in the confirm state, a second movement reverses the first
+     	if(undo || (board_state==QuinamidState.CONFIRM_STATE)) { unnumberBoardMove(movee); }
+     	else { numberBoardMove(movee,shiftcode); }
      	switch(shiftcode)
     	{	
     	case RotateCW:	movee.changeRotation(undo?1:-1,false); break;	// rotate in opposite direction to undo
@@ -930,6 +970,19 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
 			break;
     	}
     }
+    // record the move number on a board that moved, for the last move annotation
+    private void numberBoardMove(EdgeBoard movee,QIds shiftcode)
+    {	boardMoveUndo.push(movee.lastMoved);
+    	boardMoveUndo.push(movee.lastDirection==null ? -1 : movee.lastDirection.ordinal());
+    	movee.lastMoved = lastPlacedIndex++;
+    	movee.lastDirection = shiftcode;
+    }
+    private void unnumberBoardMove(EdgeBoard movee)
+    {	int dir = boardMoveUndo.pop();
+    	movee.lastDirection = dir<0 ? null : QIds.values()[dir];
+    	movee.lastMoved = boardMoveUndo.pop();
+    	lastPlacedIndex--;
+    }
     void doSwap()
     {
     	int c = playerColors[0];
@@ -958,6 +1011,7 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
         	{
         	G.Assert(pickedObject!=null,"something is moving");
         	QuinamidCell dest = getCell(QIds.BoardLocation, m.to_col, m.to_row);
+        	m.chip = pickedObject;	// for the game log
             dropObject(dest);
             if(replay==replayMode.Single)
             {
@@ -1019,6 +1073,7 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
         	QuinamidCell src = getCell(m.source,m.to_col,m.to_row);
         	QuinamidCell dest = getCell(QIds.BoardLocation,m.to_col,m.to_row);
         	pickObject(src);
+        	m.chip = pickedObject;	// for the game log
         	dropObject(dest);
         	
 			if(replay.animate)
@@ -1141,7 +1196,8 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
     */
     public void RobotExecute(QuinamidMovespec m)
     {	m.state = board_state;
-        m.undoInfo = (swapPending?100000:0)+lastMovedBoard+1; //record the starting undoInfo. The most reliable
+    	robotIndex.push(lastPlacedIndex);
+        m.undoInfo = (swapPending?100000:0)+lastMovedBoard+1;//record the starting undoInfo. The most reliable
         // to undo undoInfo transitions is to simple put the original undoInfo back.
         
         //G.print("R "+m);
@@ -1204,6 +1260,7 @@ class QuinamidBoard extends rectBoard<QuinamidCell> implements BoardProtocol,Qui
          case MOVE_RESIGN:
             break;
         }
+        lastPlacedIndex = robotIndex.pop();
         int undo = m.undoInfo;
         swapPending = (undo/100000)!=0;
         undo = undo%100000;

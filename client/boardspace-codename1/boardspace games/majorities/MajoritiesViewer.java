@@ -30,6 +30,7 @@ import lib.GameLayoutManager;
 import lib.HitPoint;
 import lib.Random;
 import lib.StockArt;
+import lib.TextButton;
 import lib.Tokenizer;
 import lib.LFrameProtocol;
 import online.game.*;
@@ -104,6 +105,11 @@ public class MajoritiesViewer extends CCanvas<MajoritiesCell,MajoritiesBoard> im
     private Color chatBackgroundColor = new Color(230,240,255);
     private Color rackBackGroundColor = new Color(185,192,205);
     private Color boardBackgroundColor = new Color(220,165,155);
+    private Color rackIdleColor = new Color(160,166,178);
+    private Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
     
 
     // private state
@@ -156,6 +162,7 @@ public class MajoritiesViewer extends CCanvas<MajoritiesCell,MajoritiesBoard> im
         int randomKey = info.getInt(OnlineConstants.RANDOMSEED,-1);
         enableAutoDone = true;
         super.init(info,frame);
+        addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
         // use_grid=reviewer;// use this to turn the grid letters off by default
 
         if(G.debug())
@@ -239,7 +246,7 @@ public class MajoritiesViewer extends CCanvas<MajoritiesCell,MajoritiesBoard> im
     	
  
     	layout.placeTheVcr(this,minLogW,minLogW*3/2);
-       	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneRect,editRect);
+layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect);
     	
        	Rectangle full = layout.peekMainRectangle();
        	int fuw = G.Width(full);
@@ -552,8 +559,7 @@ public class MajoritiesViewer extends CCanvas<MajoritiesCell,MajoritiesBoard> im
 			// we let the board be the ultimate arbiter of if the "done" button
 			// is currently active.
 			if(!planned && !autoDoneActive())
-				{handleDoneButton(gc,doneRect,(gb.DoneState() ? buttonSelect : null), 
-					HighlightColor, rackBackGroundColor);
+				{ doneButton.show(gc,messageRotation,gb.DoneState() ? buttonSelect : null);
 				}
 			handleEditButton(gc,messageRotation,editRect,buttonSelect,selectPos, HighlightColor, rackBackGroundColor);
         }

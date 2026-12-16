@@ -69,6 +69,7 @@ public interface SixmakingConstants
         BoardLocation("x"),
         ChessRect(null),
         ReverseViewButton(null),
+        ToggleEye(null),
   	;
     	String shortName = name();
     	public String shortName() { return(shortName); }

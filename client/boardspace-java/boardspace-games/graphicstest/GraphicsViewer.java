@@ -285,6 +285,7 @@ public class GraphicsViewer extends CCanvas<GraphicsCell,GraphicsBoard> implemen
     		//new Test("issue 5058","ios crash overpush",new Test_5058()), 
     		//new Test("issue 5058a","ios crash overpop",new Test_5058a()), 
     		new Test("bad translate value","wrong result",new Dtest_translate()),
+    		new Test("font baseline","wrong result",new Dtest_fontbase()),
         	//new Test("ios bad code #3108","gets nullpointerexception",new Dtest_3108()),
         	//new Test("issue 3136 gc","death by gc",new dtest_3136()),
         };

@@ -871,16 +871,23 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 		int helpW = (int)((s_USERIMAGEWIDTH+s_PLAYINGIMAGEWIDTH+DEFAULT_SCROLL_BAR_WIDTH)*rawscale);
 		int minCompactH = (int)(300*rawscale);
 		boolean landscape = inWidth>inHeight;
+		// wide only if the chat at the right can be at least as wide as the users+games block
+		// (plus the middle column, if it's included).  If the chat is in a separate frame
+		// there's no constraint.
+		boolean chatHere = lobby.chatFrame==null;
+		int midColW = (int)(s_MIDDLECOLUMNWIDTH*rawscale);
+		boolean wideFits = !chatHere || inWidth>=2*blockW;
+		boolean wideMidFits = !chatHere || inWidth>=2*blockW+midColW;
 		// +2 for the gap at the right of the games
 		boolean compactFits = inWidth>=blockW+helpW/2+2 && inHeight>=minCompactH;
 		// wide needs extra room for the full height middle column
-		if(landscape && wideMiddleFits(inWidth)) { return LobbyLayout.Wide; }
+		if(landscape && wideMidFits && wideMiddleFits(inWidth)) { return LobbyLayout.Wide; }
 		if(compactFits) { return LobbyLayout.Compact; }
 		// if tall would leave too little height under the chat for a complete game box,
 		// use wide (without the middle column if there's no room for it) so the games 
 		// are full height. This uses the same chat height as tall mode.
 		int tallChatH = Math.min(inHeight/3,Math.max(inHeight/4,(int)(180*rawscale)));
-		if(inHeight-tallChatH<(int)(s_GAMEHEIGHT*rawscale)) { return LobbyLayout.Wide; }
+		if(wideFits && inHeight-tallChatH<(int)(s_GAMEHEIGHT*rawscale)) { return LobbyLayout.Wide; }
 		return LobbyLayout.Tall;
 	}
 	/**
@@ -1266,6 +1273,16 @@ public class lobbyCanvas extends exCanvas implements LobbyConstants, CanvasProto
 			case Tall:
 				// the space below the users is the middle column
 				layoutZone(userSpareRect,G.Top(userSpareRect),true,hh,margin,helpw);
+				{	// if nothing fit below the users, extend the user list all the way down
+				boolean used = promoRects.size()>0;
+				for(Rectangle r : siteButtonRects) { if(G.Height(r)>0) { used = true; }}
+				if(!used && G.Height(userSpareRect)>0)
+				{	int extra = G.Height(userSpareRect);
+					G.SetHeight(userRect,G.Height(userRect)+extra);
+					G.SetHeight(playingRect,G.Height(playingRect)+extra);
+					G.SetRect(userSpareRect,G.Left(userSpareRect),G.Bottom(userSpareRect),G.Width(userSpareRect),0);
+				}
+				}
 				break;
 			default: throw G.Error("Not expecting layout %s",mode);
 			}
@@ -3860,4 +3877,4 @@ public double imageSize(ImageStack im)
 }
 
 
-}
+}

@@ -918,6 +918,8 @@ public abstract class commonCanvas extends exCanvas
 	    private JMenuItem treeViewerMenu = null; //for testing, 
 	    private JMenuItem alphaViewerMenu = null; //for testing, 
 	    private JCheckBoxMenuItem alternateBoard = null;
+	    private JCheckBoxMenuItem puzzleModeOption = null;	// puzzle selection mode
+	    private XFrame puzzleFrame = null;					// the puzzle mode window
 	    private JMenuItem truncateGame = null; // truncate the game here
 	    private JMenuItem evalRobot = null; //start the robot static evaluator
 	    private JMenuItem testRobot = null; //ask the robot for a test move
@@ -1193,6 +1195,10 @@ public abstract class commonCanvas extends exCanvas
 	        {
 	            useAlternateBoard = alternateBoard.getState();
 	        }
+	        else if (target == puzzleModeOption)
+	        {
+	            doPuzzleWindow(puzzleModeOption.getState());
+	        }
 	        else if (target == truncateGame)
 	        {
 	            doTruncate();
@@ -1315,6 +1321,27 @@ public abstract class commonCanvas extends exCanvas
 	  	  return(val);
 	    }
 	    
+	    // open or close the puzzle mode window, constructed like the tree viewers
+	    private void doPuzzleWindow(boolean on)
+	    {
+	    	if(puzzle!=null) { puzzle.stop(); puzzle = null; }
+	    	if(puzzleFrame!=null) { puzzleFrame.dispose(); puzzleFrame = null; }
+	    	if(on)
+	    	{
+	    	commonPanel panel = new commonPanel();
+	    	XFrame frame = puzzleFrame = new XFrame("Puzzle mode");
+	    	Puzzle p = new Puzzle();
+	    	p.init(sharedInfo,frame);
+	    	p.setCanvas(commonCanvas.this);
+	    	panel.setCanvas(p);
+	    	frame.setContentPane(panel);
+	    	p.setVisible(true);
+	    	frame.setInitialBounds(100,100,(int)(SCALE*800),(int)(SCALE*300));
+	    	frame.setVisible(true);
+	    	panel.start();
+	    	puzzle = p;
+	    	}
+	    }
 	    private void doTreeViewer(boolean uct)
 	    {   
 	    	commonPanel panel = new commonPanel();
@@ -2825,6 +2852,33 @@ public abstract class commonCanvas extends exCanvas
      * @return a class instance of a new robot player for this game.
      */
     public abstract SimpleRobotProtocol newRobotPlayer();
+    /**
+     * rate the current review position as a puzzle, 0.0 (not a puzzle) to 1.0 (an excellent
+     * puzzle), considering the turn that was actually played next in the game record.
+     * Returns -1 if the game doesn't support puzzle selection.
+     * This can be slow, as it typically runs robot searches.
+     */
+    public double puzzleQuality()
+    {	BoardProtocol before = getBoard().cloneBoard();
+    	int step = History.viewStep;
+    	// replay the rest of the turn from the game record
+    	BoardProtocol after = (step>=0) ? Puzzle.turnAfter(before,History,step) : null;
+    	return puzzleQuality(before,after);
+    }
+    /**
+     * rate a position as a puzzle.  "before" is the position at the start of a turn, "after"
+     * is the position after the turn actually played, or null if unknown.  Games that support
+     * puzzle selection override this, normally using {@link online.search.PuzzleRater};
+     * the default -1 means "not supported".
+     */
+    public double puzzleQuality(BoardProtocol before,BoardProtocol after) { return -1; }
+    /**
+     * not null when "puzzle mode" is selected in the debug actions menu.  In puzzle mode,
+     * game replay is used to investigate positions as candidate puzzles, in the puzzle window.
+     */
+    public Puzzle puzzle = null;
+    /** true if in puzzle mode */
+    public boolean puzzleMode() { return puzzle!=null; }
     /** start the robot.  This is used to invoke a robot player.  Mainly this needs 
      * to know the class for the robot and any initialization it requires.
      *  */
@@ -3593,7 +3647,7 @@ public abstract class commonCanvas extends exCanvas
    */
   public boolean allowPartialUndo()
   {		
-	  	if(isPuzzleState() ) { return somethingIsMoving(); }
+	  	if(somethingIsMoving()) { return true; }
 
 	    if(allowUndo())
   		{
@@ -5918,6 +5972,7 @@ public abstract class commonCanvas extends exCanvas
             hidden.editMove = myFrame.addAction(debugMenu,"edit this game",deferredEvents);
             l.auxSliders = myFrame.addOption(debugMenu,"Use aux sliders",false,deferredEvents);
            	hidden.alternateBoard = myFrame.addOption(debugMenu,"Show Alternate Board", false,deferredEvents);
+           	hidden.puzzleModeOption = myFrame.addOption(debugMenu,"puzzle mode", puzzleMode(),deferredEvents);
             hidden.saveAndCompare = myFrame.addAction(debugMenu,"Save/Compare Position",deferredEvents);
             if(allPlayersLocal())
             {
@@ -6116,6 +6171,7 @@ public abstract class commonCanvas extends exCanvas
         if(!handled)
         {
         if(History.handleDeferredEvent(commonCanvas.this,target)) {}
+        else if((puzzle!=null) && puzzle.handleViewerEvent(target)) { handled = true; }
 	    else if(futureTimeControl.handleDeferredEvent(target,command)) 
         {	//update the other client
         	performClientMessage("+" + TimeId.ChangeFutureTimeControl.name()+" "+futureTimeControl.print(),false,true);

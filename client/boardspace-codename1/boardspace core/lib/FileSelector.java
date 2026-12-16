@@ -1179,7 +1179,7 @@ public class FileSelector extends FullscreenPanel
      * @return true if something was found
      */
     public boolean smartSearch(String text)
-    {	String words[] = G.split(text.trim(),' ');	
+    {	String words[] = G.split(text.trim(),' ');
     	String exact = exactName(words);
     	long date = (exact!=null) 
     					? gameNameDate(exact)

@@ -18,14 +18,30 @@ package sixmaking;
 
 import lib.Random;
 import lib.OStack;
+import online.game.PlacementProvider;
 import online.game.stackCell;
 
 class CellStack extends OStack<SixmakingCell>
 {
 	public SixmakingCell[] newComponentArray(int n) { return(new SixmakingCell[n]); }
 }
-public class SixmakingCell extends stackCell<SixmakingCell,SixmakingChip> implements SixmakingConstants
+public class SixmakingCell extends stackCell<SixmakingCell,SixmakingChip> implements SixmakingConstants,PlacementProvider
 {
+	int lastPlaced = -1;			// sequence number when a stack last landed here
+	int lastEmptied = -1;			// sequence number when a stack last left here
+	public int getLastPlacement(boolean empty) 
+	{	return empty ? lastEmptied : lastPlaced;
+	}
+	public void copyFrom(SixmakingCell ot)
+	{	super.copyFrom(ot);
+		lastPlaced = ot.lastPlaced;
+		lastEmptied = ot.lastEmptied;
+	}
+	public void reInit()
+	{	super.reInit();
+		lastPlaced = -1;
+		lastEmptied = -1;
+	}
 	public SixmakingChip[] newComponentArray(int n) { return(new SixmakingChip[n]); }
 	// constructor
 	public SixmakingCell() {};

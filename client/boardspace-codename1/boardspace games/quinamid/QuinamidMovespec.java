@@ -18,8 +18,14 @@ package quinamid;
 
 import online.game.*;
 
+import com.codename1.ui.Font;
+
 import lib.ExtendedHashtable;
 import lib.G;
+import lib.MultiGlyph;
+import lib.Text;
+import lib.TextChunk;
+import lib.TextGlyph;
 import lib.Tokenizer;
 
 
@@ -46,6 +52,7 @@ public class QuinamidMovespec extends commonMove implements QuinamidConstants
     int to_row; // for from-to moves, the destination row
     int undoInfo;	// the undoInfo of the move before undoInfo, for UNDO
     QuinamidState state;
+    QuinamidChip chip = null;	// the chip placed, for the game log icons
     public QuinamidMovespec()
     {
     } // default constructor
@@ -102,6 +109,7 @@ public class QuinamidMovespec extends commonMove implements QuinamidConstants
         to.undoInfo = undoInfo;
         to.state = state;
         to.source = source;
+        to.chip = chip;
     }
 
     public commonMove Copy(commonMove to)
@@ -184,6 +192,40 @@ public class QuinamidMovespec extends commonMove implements QuinamidConstants
         }
     }
 
+    static double chipScale[] = {1.8,0.9,0.0,-0.5};	// line height, art width, x offset, y offset
+    // the board that moved, with the direction arrow drawn over it
+    private lib.Drawable movementIcon()
+    {	MultiGlyph glyph = MultiGlyph.create();
+    	glyph.append(QuinamidChip.getBoard(to_row),new double[] {1.0,0,0.3});
+    	glyph.append(QuinamidChip.movementIcon(shift,true),new double[] {0.8,0,0.3});
+    	return(glyph);
+    }
+    /* construct a move string for the game log, with icons for the chips and board movements */
+    public Text shortMoveText(commonCanvas v,Font f)
+    {
+        switch (op)
+        {
+		case MOVE_DROPB:
+        case MOVE_RACK_BOARD:
+        	{
+        	Text m = TextChunk.create(G.concat(to_col,to_row));
+        	if(chip!=null) { m = TextChunk.join(TextGlyph.create("xxxx",chip,v,chipScale),m); }
+        	return m;
+        	}
+        case MOVE_ROTATE:
+        case MOVE_SHIFT:
+        	{
+        	char ch = (char)('A'+to_row);
+        	lib.Drawable art = movementIcon();
+        	return TextChunk.join(TextGlyph.create("xxxxx",art,v,chipScale),TextChunk.create(""+ch));
+        	}
+        case MOVE_PICK:		// the drop that follows shows the chip
+        case MOVE_DONE:
+            return (TextChunk.create(""));
+        default:
+        	return (TextChunk.create(shortMoveString()));
+        }
+    }
     /* construct a move string for this move.  These are the inverse of what are accepted
     by the constructors, and are also human readable */
     public String shortMoveString()

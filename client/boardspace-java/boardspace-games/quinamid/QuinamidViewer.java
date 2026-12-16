@@ -38,7 +38,9 @@ import lib.HitPoint;
 import lib.LFrameProtocol;
 import lib.SoundManager;
 import lib.StockArt;
+import lib.IStack;
 import lib.TextButton;
+import lib.Toggle;
 import lib.Tokenizer;
 
 
@@ -94,6 +96,11 @@ public class QuinamidViewer extends CCanvas<QuinamidCell,QuinamidBoard> implemen
 			HighlightColor, rackBackGroundColor);
     private Rectangle helpRect = addRect("helpRect");
     private boolean showingHelp = false;
+    private Color rackIdleColor = new Color(170,155,132);
+    private Color rackIdleTextColor = new Color(100,100,100);
+    // the done button is grayed out when it is not active
+    private TextButton doneButton = addButton(DoneAction,GameId.HitDoneButton,ExplainDone,
+			HighlightColor, rackBackGroundColor,rackIdleColor,Color.black,rackIdleTextColor);
     
     public synchronized void preloadImages()
     {	SoundManager.preloadSounds(rotates);
@@ -121,6 +128,7 @@ public class QuinamidViewer extends CCanvas<QuinamidCell,QuinamidBoard> implemen
        	// int players_in_game = Math.max(3,info.getInt(exHashtable.PLAYERS_IN_GAME,4));
     	enableAutoDone = true;
     	super.init(info,frame);
+    	addZoneRect("done",doneButton);	// this makes the "done" button a zone of its own
        	// 
     	// for games that require some random initialization, the random key should be
     	// captured at this point and passed to the the board init too.
@@ -220,7 +228,7 @@ public class QuinamidViewer extends CCanvas<QuinamidCell,QuinamidBoard> implemen
      	
 
       	layout.placeTheVcr(this,minLogW,minLogW*3/2);
-    	layout.placeDoneEditRep(buttonW,buttonW*4/3,doneRect,editRect,repRect);
+layout.placeDoneEditRep(buttonW,buttonW*4/3,doneButton,editRect,repRect);
     	layout.placeRectangle(swapButton,buttonW*2,buttonW/2,buttonW*3,buttonW,BoxAlignment.Center,true);
       	 
     	Rectangle main = layout.getMainRectangle();
@@ -249,7 +257,7 @@ public class QuinamidViewer extends CCanvas<QuinamidCell,QuinamidBoard> implemen
         int stateY = boardY;
         int stateX = boardX;
         int stateH = fh*5/2;
-        placeStateRow(stateX,stateY,boardW,stateH,iconRect,stateRect,annotationMenu,noChatRect);
+placeStateRow(stateX,stateY,boardW,stateH,iconRect,stateRect,annotationMenu,numberMenu,noChatRect);
     	G.SetRect(boardRect,boardX,boardY,boardW,boardH);
     	
     	// goal and bottom ornaments, depending on the rendering can share
@@ -487,6 +495,9 @@ public class QuinamidViewer extends CCanvas<QuinamidCell,QuinamidBoard> implemen
   		int rotation_center_x = 0;
  		int rotation_center_y = 0;
  		double rotationAmount = 0;
+ 		// move numbers are collected as the cells are drawn, and drawn after all
+ 		// the boards, when the boards are not being animated
+ 		numberMenu.clearSequenceNumbers();
     	//
         // now draw the contents of the board and anything it is pointing at
         //
@@ -539,6 +550,7 @@ public class QuinamidViewer extends CCanvas<QuinamidCell,QuinamidBoard> implemen
      	            	{ 
      	            	hitCell = c;
       	            	}
+     	            numberMenu.saveSequenceNumber(c,ax,ay);
      			}
      		}
      	}
@@ -558,7 +570,94 @@ public class QuinamidViewer extends CCanvas<QuinamidCell,QuinamidBoard> implemen
       		gc.setRotation(-rotationAmount,rotation_center_x,rotation_center_y);
         	repaint(20);
         }
+        if(animStart==0)
+        {	numberMenu.drawSequenceNumbers(gc,SQUARESIZE,labelFont,labelColor);
+        	// boards that were shifted show a row of arrows along the bottom edge, one per cell, 
+        	// and the move number at the right end of the row.  Boards that were rotated show
+        	// the rotation icon in the center, and the move number beside it.
+        	for(int level=0;level<NLEVELS;level++)
+        	{	QuinamidBoard.EdgeBoard lb = gb.stackedBoards[level];
+        		int seq = lb.lastMoved;
+        		if((seq>0) && (lb.lastDirection!=null) && (numberMenu.getVisibleNumber(seq)>0))
+        		{	Rectangle r = edgeBoards[level];
+        			switch(lb.lastDirection)
+        			{
+        			case RotateCW:
+        			case RotateCCW:
+        				{
+        				int cx = G.centerX(r);
+        				int cy = G.centerY(r);
+        				QuinamidChip.movementIcon(lb.lastDirection,false).draw(gc,this,SQUARESIZE,cx,cy,null);
+        				numberMenu.drawNumber(gc,SQUARESIZE,numberMenu.makeLocation(cx+SQUARESIZE/2,cy,null),labelFont,labelColor,seq);
+        				}
+        				break;
+        			case MoveRight:
+        			case MoveLeft:
+        			case MoveUp:
+        			case MoveDown:
+        				{
+        				int ncells = lb.size;
+        				int step = G.Width(r)/ncells;
+        				int x = G.Left(r)+step/2;
+        				int y = G.Bottom(r)-step/4;		// straddling the bottom edge
+        				for(int i=0;i<ncells;i++,x+=step)
+        				{
+        					drawMovementArrow(gc,lb.lastDirection,x,y,step);
+        				}
+        				numberMenu.drawNumber(gc,SQUARESIZE,numberMenu.makeLocation(x-step/2,y,null),labelFont,labelColor,seq);
+        				}
+        				break;
+        			case Blue_Chip_Pool:
+        			case Red_Chip_Pool:
+        			case BoardLocation:
+        			case Board_A:
+        			case Board_B:
+        			case Board_C:
+        			case Board_D:
+        			case Board_E:
+        			case NoMovement:
+        			case ShowHelp:
+        			default: throw G.Error("Not expecting movement %s",lb.lastDirection);
+        			}
+        		}
+        	}
+        }
        
+    }
+    /**
+     * draw one black arrow of the row along the bottom edge of a board that shifted, for
+     * the last move annotation, in the direction of the shift.
+     * @param gc
+     * @param shift the movement
+     * @param x the center of the cell
+     * @param y the center of the arrow
+     * @param step the cell size
+     */
+    private void drawMovementArrow(Graphics gc,QIds shift,int x,int y,int step)
+    {	int d = step/3;
+    	int x0,y0,x1,y1;
+    	switch(shift)
+    	{
+    	case MoveRight:	x0 = x-d; y0 = y; x1 = x+d; y1 = y; break;
+    	case MoveLeft:	x0 = x+d; y0 = y; x1 = x-d; y1 = y; break;
+    	case MoveUp:	x0 = x; y0 = y+d; x1 = x; y1 = y-d; break;
+    	case MoveDown:	x0 = x; y0 = y-d; x1 = x; y1 = y+d; break;
+    	case RotateCW:	// rotations use the rotation icon
+    	case RotateCCW:
+    	case Blue_Chip_Pool:
+    	case Red_Chip_Pool:
+    	case BoardLocation:
+    	case Board_A:
+    	case Board_B:
+    	case Board_C:
+    	case Board_D:
+    	case Board_E:
+    	case NoMovement:
+    	case ShowHelp:
+    	default: throw G.Error("Not expecting movement %s",shift);
+    	}
+    	GC.setColor(gc,Color.black);
+    	GC.drawArrow(gc,x0,y0,x1,y1,Math.max(3,step/5),Math.max(1,step/14));
     }
     public MovementZone movementZone(HitPoint highlight,Rectangle r,int level)
     {  	int leftCell = G.Width(r)/(6-level);	// top board is still divided into 3
@@ -635,8 +734,7 @@ public class QuinamidViewer extends CCanvas<QuinamidCell,QuinamidBoard> implemen
 		if (vstate != QuinamidState.PUZZLE_STATE)
         {
 			if(!planned && !autoDoneActive())
-				{handleDoneButton(gc,doneRect,(gb.DoneState() ? select : null), 
-					HighlightColor, rackBackGroundColor);
+				{ doneButton.show(gc,messageRotation,gb.DoneState() ? select : null);
 				}
 			handleEditButton(gc,messageRotation,editRect,select, highlight, HighlightColor, rackBackGroundColor);
         }
@@ -670,6 +768,8 @@ public class QuinamidViewer extends CCanvas<QuinamidCell,QuinamidBoard> implemen
     {	
  
         handleExecute(b,mm,replay);
+        // record where the boundaries in move numbers lie
+        numberMenu.recordSequenceNumber(b.activeMoveNumber());
         startBoardAnimations(replay,b.animationStack,SQUARESIZE,MovementStyle.Simultaneous);
         if(replay.animate) { playSounds(mm); }
  
@@ -883,5 +983,8 @@ private void playSounds(commonMove mm)
             setComment(comments);
         }
     }
-}
 
+	public int getLastPlacement() {
+		return b.lastPlacedIndex;
+	}
+}

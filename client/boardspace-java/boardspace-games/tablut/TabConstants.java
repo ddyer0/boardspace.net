@@ -71,6 +71,7 @@ public interface TabConstants
         {"Tablut-9_variation","9x9 board"},
         {"Tablut-11_variation","11x11 board"},	
         {"Breakthru","Breakthru"},
+        {"Breakthru_family","Breakthru"},
         {"Breakthru_variation","Breakthru 11x11"},
 	};
 	
@@ -184,4 +185,4 @@ public interface TabConstants
     
     		
 
-}
+}

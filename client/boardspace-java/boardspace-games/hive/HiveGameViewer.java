@@ -1128,6 +1128,12 @@ public class HiveGameViewer extends CCanvas<HiveCell,HiveGameBoard> implements H
 		168814: play Problem in zip file:G:\share\projects\boardspace-html\htdocs\hive\hivegames\hivegames\archive-2016\games-Feb-19-2016.zip HV-Dumbot-vonsohn-2016-02-18-1738.sgf lib.ErrorX: Move not complete, can't change the current player
 	this game is profoundly damaged, robot made an illegal second move
 		219567 files visited 1 problems
+		
+		12/16/2026
+		234485: play Problem in zip file:G:\share\projects\boardspace-html\htdocs\hive\hivegames\hivegames\archive-2025\games-Jul-28-2025.zip HV-skywalker4-WeakBot-2025-07-25-1615.sgf lib.ErrorX: Not expecting pickb in state PLAY_OR_SWAP_STATE
+resign suggested 0
+
+240734 files visited 1 problems
 
      */
     public void ReplayMove(sgf_node no)

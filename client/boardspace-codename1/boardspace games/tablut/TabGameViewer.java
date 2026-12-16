@@ -845,6 +845,11 @@ public class TabGameViewer extends CCanvas<TabCell,TabGameBoard> implements TabC
 
         10667 files visited 2 problems
 
+		12/16/2026
+		8915: play Problem in zip file:G:\share\projects\boardspace-html\htdocs\tablut\tablutgames\tablutgames\archive-2022\games-Jul-31-2022.zip U!TB-VCX-WeakBot-2022-07-17-0847.sgf lib.ErrorX: Move P0[60 Pickb F 6] didn't change digest
+		resign suggested 0
+
+		10945 files visited 1 problems
 
      */
     public void ReplayMove(sgf_node no)

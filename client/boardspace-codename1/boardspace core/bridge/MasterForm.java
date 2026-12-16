@@ -21,6 +21,7 @@ import lib.G;
 import lib.Http;
 import lib.NullLayout;
 import lib.NullLayoutProtocol;
+import lib.Plog;
 import lib.SizeProvider;
 import lib.TopFrameProtocol;
 
@@ -47,6 +48,12 @@ class MasterToolBar extends Toolbar
 		setLayout(new BorderLayout());
 		setUIID("TitleAreaMasterForm");	// our own structure with a margin on top
 
+	}
+	public Dimension getPreferredSize()
+	{
+		Dimension s = super.getPreferredSize();
+		Plog.log.addLog("toolbar preferred size ",s.getHeight());
+		return s;
 	}
 }
 @SuppressWarnings("rawtypes")

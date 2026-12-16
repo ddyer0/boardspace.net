@@ -1041,14 +1041,13 @@ public variation gamevariation = variation.hive;
     {
         switch (board_state)
         {
-        default:
-        	throw G.Error("Move not complete, can't change the current player");
         case PUZZLE_STATE:
             break;
        case Swap:
         	moveNumber++;
         	setWhoseTurn((playerColor(whoseTurn)==HiveId.White_Bug_Pool) ? whoseTurn : nextPlayer[whoseTurn]);
         	break;
+       default:
        case GAMEOVER_STATE:
        	// this shouldn't happen, but in some old archives it does.
        	if(replay==replayMode.Live) { G.Error("Move not complete, can't change the current player"); }
@@ -1392,7 +1391,6 @@ public variation gamevariation = variation.hive;
     {
        	switch(board_state)
     	{
-    	default: throw G.Error("Not expecting Done in state %s",board_state);
     	case DRAW_STATE:
     		setGameOver(false,false);
     		break;
@@ -1419,6 +1417,7 @@ public variation gamevariation = variation.hive;
 		case DrawPending:
 			setState(HiveState.AcceptOrDecline);
 			break;
+    	default: 
     	case GAMEOVER_STATE:
     		// this shouldn't happen, but in some old archives it does.
            	if(replay==replayMode.Live) { G.Error("Not expecting Done in state %s",board_state); }
