@@ -479,7 +479,8 @@ class TabGameBoard extends rectBoard<TabCell> implements BoardProtocol,TabConsta
             break;
         default:
          	if(replay==replayMode.Live) { throw G.Error("Move not complete, can't change the current player"); }
-        case REARRANGE_GOLD_STATE:
+			//$FALL-THROUGH$
+		case REARRANGE_GOLD_STATE:
         case REARRANGE_SILVER_STATE:
         case CONFIRM_SWAP_STATE:
         case CONFIRM_STATE:

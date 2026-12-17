@@ -20,13 +20,14 @@ package hive;
 
 import online.game.*;
 import online.game.export.ViewerProtocol;
+import online.search.PuzzleSearchProtocol;
 import online.search.*;
 import lib.*;
 /*
  * hive uses only alpha-beta
  */
 
-public class HivePlay extends commonRobot<HiveGameBoard> implements Runnable, HiveConstants, RobotProtocol
+public class HivePlay extends commonRobot<HiveGameBoard> implements Runnable, HiveConstants, RobotProtocol,PuzzleSearchProtocol
 {	
 	private boolean KILLER_HEURISTIC = false;
 	private boolean SAVE_TREE = false;				// debug flag for the search driver

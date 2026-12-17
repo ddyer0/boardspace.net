@@ -24,7 +24,10 @@ import common.GameInfo;
 import online.game.*;
 import online.game.sgf.*;
 import online.search.SimpleRobotProtocol;
-
+import online.search.PuzzleGameProtocol;
+import online.search.PuzzleRater;
+import online.search.PuzzleSearchProtocol;
+import online.search.RobotProtocol;
 import java.util.*;
 
 import lib.Graphics;
@@ -49,7 +52,7 @@ import lib.Tokenizer;
  * June 2006  initial work in progress.  
 
 */
-public class HiveGameViewer extends CCanvas<HiveCell,HiveGameBoard> implements HiveConstants
+public class HiveGameViewer extends CCanvas<HiveCell,HiveGameBoard> implements HiveConstants,PuzzleGameProtocol
 {       
     // file names for jpeg images and masks
     static final String ImageDir = "/hive/images/";

@@ -40,9 +40,7 @@ import lib.HitPoint;
 import lib.LFrameProtocol;
 import lib.SoundManager;
 import lib.StockArt;
-import lib.IStack;
 import lib.TextButton;
-import lib.Toggle;
 import lib.Tokenizer;
 
 

@@ -73,6 +73,10 @@ sub normal_form()
   print "<input type=hidden name=prev_up value='$forip'>\n";
   print "<input type=hidden name=prev_recent value='$recent'>\n";
   print "<input type=hidden name=prev_banned value='$banned'>\n";
+  if(&param('unban'))
+	{
+	print "<input type=hidden name=unban value=1>\n";
+	}
   print "<table border=1>\n";
   &print_row("delete","edit","status","min","max","login","badlogin","reject","changed","comment");
   while($num>0)
@@ -221,8 +225,9 @@ sub doit()
 	if($::sendmessage_password 
     		&& ($password eq $::sendmessage_password))
   	{
-  	 if((&allow_ip_access($dbh,$myaddr)>=0)
-  	 	&& (&allow_ip_access($dbh,$bannercookie)>=0))
+  	 if(&param('unban') 
+		|| ((&allow_ip_access($dbh,$myaddr)>=0)
+  	 		&& (&allow_ip_access($dbh,$bannercookie)>=0)))
   	  { print "<input type=hidden name=password value='$password'>\n";
 	    if($edited) { &finish_edit($dbh); }
  	    if($add) { &edit_form($dbh,0); }
